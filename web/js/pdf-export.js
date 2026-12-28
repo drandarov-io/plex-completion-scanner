@@ -27,9 +27,7 @@ async function exportMissingEpisodesPDF(seriesData) {
     
     // Filter series with missing episodes
     const incompleteSeries = seriesData.filter(series => {
-        if (!series.totalEpisodes) return false;
-        const completion = Math.round((series.episode_count / series.totalEpisodes) * 100);
-        return completion < 100;
+        return series.completionPercentage != null && series.completionPercentage < 100;
     }).sort((a, b) => {
         // Sort by completion percentage (lowest first)
         const compA = (a.episode_count / a.totalEpisodes) * 100;
@@ -38,7 +36,7 @@ async function exportMissingEpisodesPDF(seriesData) {
     });
     
     if (incompleteSeries.length === 0) {
-        alert('No missing episodes found! All analyzed series are complete.');
+        alert('No confirmed gaps. Check Unknown and Review for unresolved series.');
         return;
     }
     
@@ -100,11 +98,8 @@ async function exportMissingEpisodesPDF(seriesData) {
         doc.setFont(undefined, 'normal');
         
         const totalSeries = seriesData.length;
-        const analyzedSeries = seriesData.filter(s => s.totalEpisodes).length;
-        const completeSeries = seriesData.filter(s => {
-            if (!s.totalEpisodes) return false;
-            return s.episode_count >= s.totalEpisodes;
-        }).length;
+        const analyzedSeries = seriesData.filter(s => s.completionPercentage != null).length;
+        const completeSeries = seriesData.filter(s => s.completionPercentage === 100).length;
         
         const totalMissing = incompleteSeries.reduce((sum, series) => {
             return sum + (series.totalEpisodes - series.episode_count);
@@ -117,7 +112,7 @@ async function exportMissingEpisodesPDF(seriesData) {
         currentY += 8;
         doc.text(`Total Series in Library: ${totalSeries}`, margin + 5, currentY);
         currentY += 7;
-        doc.text(`Analyzed Series: ${analyzedSeries}`, margin + 5, currentY);
+        doc.text(`Unknown / review: ${totalSeries - analyzedSeries}`, margin + 5, currentY);
         currentY += 7;
         doc.text(`Complete Series: ${completeSeries}`, margin + 5, currentY);
         currentY += 7;
@@ -134,7 +129,7 @@ async function exportMissingEpisodesPDF(seriesData) {
     // Add series entry
     function addSeriesEntry(series, index) {
         const missingEpisodes = series.totalEpisodes - series.episode_count;
-        const completion = Math.round((series.episode_count / series.totalEpisodes) * 100);
+        const completion = series.completionPercentage;
         
         // Check if we need a new page
         if (currentY > pageHeight - 50) {

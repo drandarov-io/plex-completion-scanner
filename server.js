@@ -9,11 +9,12 @@ const os = require('os');
 
 // Import security modules
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 // Import custom modules
 const tvApiService = require('./tv-api-service');
 const compareEpisodes = require('./services/episode-comparison');
+const { releaseKey, inventoryKey } = require('./src/domain/services/series-identity');
 let secureDb;
 try {
     secureDb = require('./services/SecureDatabaseService');
@@ -238,12 +239,11 @@ function getPlexDbPath() {
   );
 }
 
-// Consolidate duplicate series by title
+// Use the lowest Plex ID as the stable representative across library scans.
 function consolidateSeriesByTitle(series) {
   const consolidatedMap = new Map();
-  
-  for (const s of series) {
-    const title = s.title.toLowerCase().trim();
+  for (const s of series.toSorted((a, b) => a.id - b.id)) {
+    const title = releaseKey(s);
     
     if (consolidatedMap.has(title)) {
       // Merge with existing series
@@ -251,8 +251,8 @@ function consolidateSeriesByTitle(series) {
       existing.plexIds ??= [existing.id];
       existing.plexIds.push(s.id);
       
-      // Combine episode and season counts (take maximum)
-      existing.episode_count = Math.max(existing.episode_count || 0, s.episode_count || 0);
+      // The inventory contains every copy; matching deduplicates episode numbers.
+      existing.episode_count = (existing.episode_count || 0) + (s.episode_count || 0);
       existing.season_count = Math.max(existing.season_count || 0, s.season_count || 0);
       
       // Merge folder paths
@@ -285,11 +285,6 @@ function consolidateSeriesByTitle(series) {
         });
         
         existing.seasons = Array.from(seasonMap.values()).sort((a, b) => (a.season_number || 0) - (b.season_number || 0));
-      }
-      
-      // Keep the most recent year and other metadata
-      if (s.year && (!existing.year || s.year > existing.year)) {
-        existing.year = s.year;
       }
       
       // Use the longest summary
@@ -349,57 +344,10 @@ async function getSeriesFromDatabase() {
   }
 }
 
-// Cache management
-let analysisCache = new Map();
+// Both APIs share the same in-memory entries and serialized checkpoint writer.
+const cacheRepository = container.get('cacheRepository');
+const analysisCache = cacheRepository.cache;
 const HA_DATA_DIR = config.dataDir;
-const CACHE_FILE = path.join(HA_DATA_DIR, 'analysis-cache.json');
-
-async function loadCache() {
-  try {
-    const data = await fs.readFile(CACHE_FILE, 'utf8');
-    const cacheData = JSON.parse(data);
-    
-    let validEntries = 0;
-    let invalidEntries = 0;
-    
-    if (Array.isArray(cacheData)) {
-      cacheData.forEach(item => {
-        if (item && item.seriesId) {
-          analysisCache.set(item.seriesId, item);
-          validEntries++;
-        } else {
-          invalidEntries++;
-        }
-      });
-    }
-    
-    console.log(`Loaded ${validEntries} valid cached analyses${invalidEntries > 0 ? ` (${invalidEntries} invalid entries skipped)` : ''}`);
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Error loading cache:', error);
-    }
-  }
-}
-
-let saveCacheTimer = null;
-let writing = Promise.resolve();
-async function saveCache() {
-  // Checkpoint long scans even if requests never pause between episodes.
-  saveCacheTimer ??= setTimeout(saveCacheImmediate, 2000);
-}
-
-async function saveCacheImmediate() {
-  if (saveCacheTimer) {
-    clearTimeout(saveCacheTimer);
-    saveCacheTimer = null;
-  }
-  writing = writing.then(async () => {
-    const temp = `${CACHE_FILE}.${process.pid}.tmp`;
-    await fs.writeFile(temp, JSON.stringify([...analysisCache.values()]), { mode: 0o600 });
-    await fs.rename(temp, CACHE_FILE);
-  }).catch(error => console.error('Error saving cache:', error.message));
-  await writing;
-}
 
 // Merge cached analysis results into series data so the frontend
 // doesn't lose analysis info when localStorage expires
@@ -407,12 +355,14 @@ function analysisSummary(meta, series, analyzedAt) {
   const plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
   const plexSeasonCount = series.plexSeasonCount ?? series.season_count ?? 0;
   const episode_count = meta.matchedEpisodes ?? plexEpisodeCount;
-  const totalEpisodes = meta.totalEpisodes || 0;
+  const totalEpisodes = meta.rows ? meta.totalEpisodes : null;
+  const unmatchedCount = meta.unmatchedPlex?.length ?? 0;
   return {
     plexEpisodeCount, plexSeasonCount, episode_count, totalEpisodes, analyzedAt,
     season_count: meta.matchedSeasons ?? plexSeasonCount,
-    totalSeasons: meta.totalSeasons,
-    completionPercentage: totalEpisodes ? Math.min(100, Math.floor(100 * episode_count / totalEpisodes)) : 0,
+    totalSeasons: meta.rows ? meta.totalSeasons : null,
+    unmatchedCount,
+    completionPercentage: totalEpisodes && !unmatchedCount ? Math.floor(100 * episode_count / totalEpisodes) : null,
     seriesStatus: meta.status,
     endYear: meta.lastAired ? new Date(meta.lastAired).getFullYear() : null,
     dataSource: meta.source,
@@ -427,12 +377,11 @@ function mergeAnalysisCache(seriesList) {
   let merged = 0;
   for (const series of seriesList) {
     const cached = analysisCache.get(series.id);
-    if (cached && cached.metadata) {
+    if (cached?.inventoryKey === inventoryKey(series) && cached.plexEpisodeCount === series.episode_count) {
       Object.assign(series, analysisSummary(cached.metadata, series, cached.analyzedAt));
-      if (cached.plexEpisodeCount !== series.plexEpisodeCount ||
-          (cached.metadata.source === 'TMDb' && !Object.hasOwn(series.sourceIds, 'imdb')) ||
-          (series.episodeCheck === 'unavailable' && (config.hasApiKeys().tmdb || config.hasApiKeys().thetvdb))) {
-        series.episodeCheck = null;
+      if (series.episodeCheck === 'unavailable') {
+        const keys = config.hasApiKeys();
+        series.retryComparison = keys.tmdb || keys.thetvdb;
       }
       merged++;
     }
@@ -795,7 +744,9 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
     let metadata;
     
     // Reuse a current comparison for details; old count-only results need a fresh match.
-    const cached = analysisCache.get(series.id);
+    const previous = analysisCache.get(series.id);
+    const key = inventoryKey(series);
+    const cached = previous?.inventoryKey === key ? previous : null;
     let plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
     if (req.body.details === true && !req.body.refresh && cached?.metadata?.rows && cached.plexEpisodeCount === plexEpisodeCount &&
         cached.analyzedAt.slice(0, 10) === new Date().toISOString().slice(0, 10)) {
@@ -842,9 +793,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
           library.push(...episodes);
         }
         if (!library.length && plexEpisodeCount) throw new Error('Plex returned no episode numbers');
-        if (library.some(ep => !Number.isInteger(ep.season) || !Number.isInteger(ep.number))) {
-          throw new Error('Incomplete Plex episode numbering. Previous analysis retained.');
-        }
         plexEpisodeCount = library.length;
         series.plexEpisodeCount = plexEpisodeCount;
         series.plexSeasonCount = new Set(library.map(ep => ep.season)).size;
@@ -869,13 +817,14 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       // Cache the result
       const cacheEntry = {
         seriesId: series.id,
+        inventoryKey: key,
         plexEpisodeCount,
         title: series.title,
         metadata: metadata,
         analyzedAt: new Date().toISOString()
       };
       analysisCache.set(series.id, cacheEntry);
-      await saveCache();
+      await cacheRepository.persist();
     }
     
     // Keep episode lists out of the browser's library-wide cache.
@@ -886,10 +835,11 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       title: escapeHtml(series.title),
       summary,
       rows: req.body.details ? metadata.rows : undefined,
+      unmatchedPlex: req.body.details ? metadata.unmatchedPlex : undefined,
       matchedTitle: metadata.title,
       localSeasons: summary.season_count,
       localEpisodes: summary.episode_count,
-      totalSeasons: metadata.totalSeasons || 0,
+      totalSeasons: summary.totalSeasons,
       totalEpisodes: summary.totalEpisodes,
       completionPercentage: summary.completionPercentage,
       missingEpisodes: metadata.rows?.filter(row => row.number && row.missing.length)
@@ -911,7 +861,7 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
           completionPercentage: result.completionPercentage,
           totalEpisodes: result.totalEpisodes,
           localEpisodes: result.localEpisodes,
-          missingCount: result.totalEpisodes - result.localEpisodes
+          missingCount: result.completionPercentage == null ? null : result.totalEpisodes - result.localEpisodes
         });
       } catch (error) {
         // Ignore WebSocket errors
@@ -953,8 +903,8 @@ app.post('/api/save-analysis', validateSaveAnalysis, async (req, res) => {
 
 app.post('/api/rebuild-cache', async (req, res) => {
   try {
-    analysisCache.clear();
-    await fs.unlink(CACHE_FILE).catch(() => {});
+    await cacheRepository.clear();
+    await cacheRepository.flush();
 
     metadataCache.clear();
 
@@ -1036,17 +986,9 @@ app.post('/api/cleanup-database', async (req, res) => {
     await fs.mkdir(apiCacheDir, { recursive: true });
 
     // Clear analysis cache
-    const cacheFile = CACHE_FILE;
-    let removedAnalyses = 0;
-    if (require('fs').existsSync(cacheFile)) {
-      try {
-        const cacheData = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
-        removedAnalyses = cacheData.length || 0;
-      } catch (e) {
-        // Ignore parse errors
-      }
-      await fs.unlink(cacheFile);
-    }
+    const removedAnalyses = analysisCache.size;
+    await cacheRepository.clear();
+    await cacheRepository.flush();
     
     // Clear temp database files
     const tempDir = path.join(os.tmpdir(), 'plex-series-checker');
@@ -1197,7 +1139,7 @@ async function startServer() {
     console.log(`- OMDb: ${apiConfigs.omdb?.apiKey ? '[OK] Configured' : '[Missing] Not configured (Optional)'}`);
     
     // Load cache
-    await loadCache();
+    await cacheRepository.initialize();
     
     // Initialize monitoring
     // Monitoring is already initialized via DI Container
@@ -1243,18 +1185,7 @@ async function gracefulShutdown(signal) {
   console.log(`\n[Server] Received ${signal}, shutting down gracefully...`);
 
   try {
-    // Save legacy cache
-    await saveCacheImmediate();
-    console.log('[Server] Legacy cache saved');
-
-    // Flush Clean Architecture CacheRepository
-    if (container && container.has('cacheRepository')) {
-      const cacheRepository = container.get('cacheRepository');
-      if (cacheRepository && typeof cacheRepository.flush === 'function') {
-        await cacheRepository.flush();
-        console.log('[Server] CacheRepository flushed');
-      }
-    }
+    await cacheRepository.flush();
 
     // Shutdown monitoring
     await monitoring.shutdown();

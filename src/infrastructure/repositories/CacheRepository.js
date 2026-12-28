@@ -3,9 +3,7 @@
  * Manages series metadata caching with persistence to JSON file
  *
  * Features:
- * - Write-Behind Caching with Debounce (5 seconds)
- * - Graceful Shutdown support
- * - Guaranteed persistence on process exit
+ * - Periodic atomic checkpoints and explicit shutdown flush
  */
 const { IMetadataRepository } = require('../../domain');
 const MetadataMapper = require('../mappers/MetadataMapper');
@@ -22,73 +20,8 @@ class CacheRepository extends IMetadataRepository {
     this.cache = new Map();
     this.initialized = false;
 
-    // Write-Behind Caching
-    this.persistDebounceMs = 5000; // 5 seconds debounce
     this.persistTimer = null;
-    this.pendingPersist = false;
-    this.isPersisting = false;
-
-    // Graceful Shutdown
-    this.isShuttingDown = false;
-    this._setupShutdownHooks();
-  }
-
-  /**
-   * Setup process shutdown hooks to ensure cache is persisted
-   * @private
-   */
-  _setupShutdownHooks() {
-    const shutdown = async (signal) => {
-      if (this.isShuttingDown) return;
-      this.isShuttingDown = true;
-
-      console.log(`[Cache] Received ${signal}, flushing cache...`);
-      await this.flush();
-      console.log('[Cache] Cache flushed successfully');
-    };
-
-    process.on('SIGINT', () => shutdown('SIGINT'));
-    process.on('SIGTERM', () => shutdown('SIGTERM'));
-    process.on('beforeExit', () => shutdown('beforeExit'));
-  }
-
-  /**
-   * Schedule a debounced persist operation
-   * @private
-   */
-  _schedulePersist() {
-    this.pendingPersist = true;
-
-    if (this.persistTimer) {
-      clearTimeout(this.persistTimer);
-    }
-
-    this.persistTimer = setTimeout(async () => {
-      await this._executePersist();
-    }, this.persistDebounceMs);
-  }
-
-  /**
-   * Execute the actual persist operation
-   * @private
-   */
-  async _executePersist() {
-    if (this.isPersisting || !this.pendingPersist) return;
-
-    this.isPersisting = true;
-    this.pendingPersist = false;
-
-    try {
-      const cacheArray = Array.from(this.cache.values());
-      await fs.writeFile(this.cacheFile, JSON.stringify(cacheArray, null, 2));
-      console.log(`[Cache] Persisted: ${cacheArray.length} entries`);
-    } catch (error) {
-      console.error('[Cache] Error persisting:', error.message);
-      // Re-schedule on error
-      this.pendingPersist = true;
-    } finally {
-      this.isPersisting = false;
-    }
+    this.writing = Promise.resolve();
   }
 
   /**
@@ -96,15 +29,16 @@ class CacheRepository extends IMetadataRepository {
    * @returns {Promise<void>}
    */
   async flush() {
-    if (this.persistTimer) {
-      clearTimeout(this.persistTimer);
-      this.persistTimer = null;
-    }
-
-    if (this.pendingPersist || this.cache.size > 0) {
-      this.pendingPersist = true;
-      await this._executePersist();
-    }
+    if (!this.persistTimer) return this.writing;
+    clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    const write = async () => {
+      const temp = `${this.cacheFile}.${process.pid}.tmp`;
+      await fs.writeFile(temp, JSON.stringify([...this.cache.values()]), { mode: 0o600 });
+      await fs.rename(temp, this.cacheFile);
+    };
+    this.writing = this.writing.then(write, write);
+    return this.writing;
   }
 
   /**
@@ -117,23 +51,23 @@ class CacheRepository extends IMetadataRepository {
     try {
       const data = await fs.readFile(this.cacheFile, 'utf8');
       const cacheData = JSON.parse(data);
+      if (!Array.isArray(cacheData)) throw new Error('Invalid analysis cache format');
 
       let validEntries = 0;
       let invalidEntries = 0;
 
-      if (Array.isArray(cacheData)) {
-        cacheData.forEach(item => {
-          if (item && item.seriesId && item.metadata) {
-            this.cache.set(item.seriesId, item);
-            validEntries++;
-          } else {
-            invalidEntries++;
-          }
-        });
+      for (const item of cacheData) {
+        if (item && item.seriesId && item.metadata) {
+          this.cache.set(item.seriesId, item);
+          validEntries++;
+        } else {
+          invalidEntries++;
+        }
       }
 
       console.log(`[Cache] Loaded ${validEntries} valid entries${invalidEntries > 0 ? ` (${invalidEntries} invalid skipped)` : ''}`);
     } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
       console.log('[Cache] No existing cache found, starting empty');
     }
 
@@ -141,12 +75,14 @@ class CacheRepository extends IMetadataRepository {
   }
 
   /**
-   * Save cache to file (debounced)
+   * Checkpoint even if a continuous batch never pauses between results.
    * Use flush() for immediate persistence
    * @returns {Promise<void>}
    */
   async persist() {
-    this._schedulePersist();
+    this.persistTimer ??= setTimeout(() => {
+      this.flush().catch(error => console.error('[Cache] Error persisting:', error.message));
+    }, 2000);
   }
 
   /**
@@ -164,18 +100,17 @@ class CacheRepository extends IMetadataRepository {
 
     try {
       // Convert cached data back to domain entity
-      const metadataDTO = MetadataMapper.fromApiResponse(cacheEntry.metadata, cacheEntry.metadata.source || 'cache');
+      const metadata = cacheEntry.providerMetadata ?? cacheEntry.metadata;
+      const metadataDTO = MetadataMapper.fromApiResponse(metadata, metadata.source || 'cache');
       
       if (!metadataDTO) {
-        // Invalid cache entry, remove it
-        this.cache.delete(seriesId);
+        console.warn(`[Cache] Cannot map metadata for series ${seriesId}`);
         return null;
       }
 
       return MetadataMapper.toDomain(metadataDTO, seriesId);
     } catch (error) {
       console.warn(`[Cache] Invalid entry for series ${seriesId}:`, error.message);
-      this.cache.delete(seriesId);
       return null;
     }
   }
@@ -196,10 +131,9 @@ class CacheRepository extends IMetadataRepository {
       if (!cacheEntry.metadata) continue;
       
       const cachedTitle = (cacheEntry.metadata.title || '').toLowerCase().trim();
-      const cachedYear = cacheEntry.metadata.year || cacheEntry.metadata.firstAired ? 
-        new Date(cacheEntry.metadata.firstAired).getFullYear() : null;
+      const cachedYear = cacheEntry.metadata.year || new Date(cacheEntry.metadata.firstAired).getFullYear();
       
-      const titleMatch = cachedTitle === normalizedTitle || cachedTitle.includes(normalizedTitle);
+      const titleMatch = cachedTitle === normalizedTitle;
       const yearMatch = !year || cachedYear === year;
       
       if (titleMatch && yearMatch) {
@@ -226,9 +160,12 @@ class CacheRepository extends IMetadataRepository {
       lastUpdated: metadata.lastUpdated.toISOString()
     };
 
-    this.cache.set(metadata.seriesId, cacheEntry);
+    // A provider-only v2 update cannot replace a Plex episode inventory.
+    const existing = this.cache.get(metadata.seriesId);
+    if (existing?.inventoryKey) existing.providerMetadata = cacheEntry.metadata;
+    else this.cache.set(metadata.seriesId, cacheEntry);
 
-    // Schedule debounced persist (write-behind caching)
+    // Schedule the next checkpoint.
     this.persist();
 
     return metadata;

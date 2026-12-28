@@ -69,7 +69,7 @@ class AnalyzeSeriesUseCase {
 
       // Check cache first (unless force refresh)
       if (!forceRefresh) {
-        metadata = await this.getCachedMetadata(series.id, series.title);
+        metadata = await this.getCachedMetadata(series.id, series.title, series.year);
         if (metadata) {
           fromCache = true;
           console.log(`[OK] Using cached data for: ${series.title}`);
@@ -125,16 +125,16 @@ class AnalyzeSeriesUseCase {
    * Get cached metadata for series
    * @param {string} seriesId - Series ID
    * @param {string} seriesTitle - Series title (fallback search)
+   * @param {number} year - Release year
    * @returns {Promise<SeriesMetadata|null>} Cached metadata or null
    */
-  async getCachedMetadata(seriesId, seriesTitle) {
+  async getCachedMetadata(seriesId, seriesTitle, year) {
     try {
       // Try by series ID first
       let metadata = await this.cacheRepository.getBySeriesId(seriesId);
       
-      // Fallback to search by title if ID lookup fails
-      if (!metadata) {
-        metadata = await this.cacheRepository.getByTitleAndYear(seriesTitle);
+      if (!metadata && year) {
+        metadata = await this.cacheRepository.getByTitleAndYear(seriesTitle, year);
       }
 
       // Check if cached data is still fresh
@@ -189,24 +189,6 @@ class AnalyzeSeriesUseCase {
 
       // Update progress
       this.updateProgress(taskId, 0.8, { status: 'processing_metadata' });
-
-      // Enhance with AI if requested and available
-      if (useOpenAI && metadata) {
-        try {
-          const enhancedMetadata = await this.externalApiRepository.enhanceWithAI(metadata, {
-            series: series,
-            confidence_threshold: 0.7
-          });
-          
-          if (enhancedMetadata) {
-            console.log(`[Info] Enhanced metadata with AI for: ${series.title}`);
-            return enhancedMetadata;
-          }
-        } catch (aiError) {
-          console.warn(`AI enhancement failed for ${series.title}:`, aiError.message);
-          // Continue with original metadata
-        }
-      }
 
       return metadata;
 

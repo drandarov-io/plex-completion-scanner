@@ -157,7 +157,7 @@
             const cached = localStorage.getItem('seriesCompleteCache');
             if (cached) {
                 const data = JSON.parse(cached);
-                if (data.series && data.timestamp) {
+                if (data.version === 2 && data.series && data.timestamp) {
                     // Check if cache is less than 24 hours old
                     const age = Date.now() - data.timestamp;
                     console.log(`Cache age: ${age / 1000 / 60 / 60} hours`);
@@ -198,6 +198,7 @@
     window.saveToCache = function() {
         try {
             localStorage.setItem('seriesCompleteCache', JSON.stringify({
+                version: 2,
                 series: state.series,
                 timestamp: Date.now()
             }));
@@ -209,6 +210,7 @@
                 localStorage.removeItem('searchPresets');
                 try {
                     localStorage.setItem('seriesCompleteCache', JSON.stringify({
+                        version: 2,
                         series: state.series,
                         timestamp: Date.now()
                     }));
@@ -643,13 +645,7 @@
 
     // Calculate series completion percentage
     function calculateCompletion(series) {
-        // Use cached analysis data if available
-        if (series.totalEpisodes && series.totalEpisodes > 0) {
-            const completion = Math.floor((series.episode_count / series.totalEpisodes) * 100);
-            return Math.min(100, completion);
-        }
-        // Without API data, we can't know if it's complete
-        return -1; // Unknown
+        return series.completionPercentage ?? -1;
     }
 
     // Update statistics display
@@ -804,17 +800,19 @@
                         </span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-plex-light">Seasons:</span>
+                        <span class="text-plex-light">${series.unmatchedCount ? 'Seasons matched' : 'Seasons'}:</span>
                         <span class="text-plex-white">${series.season_count || 0}${series.totalSeasons ? ' of ' + series.totalSeasons : ''}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-plex-light">Episodes:</span>
+                        <span class="text-plex-light">${series.unmatchedCount ? 'Episodes matched' : 'Episodes'}:</span>
                         <span class="text-plex-white">${series.episode_count || 0}${series.totalEpisodes ? ' of ' + series.totalEpisodes : ''}</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-plex-light">Complete:</span>
-                        <span class="completion-percentage ${statusClass} font-semibold">${completion === -1 ? 'Unknown' : completion + '%'}</span>
+                        <span class="completion-percentage ${statusClass} font-semibold">${series.unmatchedCount ? 'Review numbering' : completion === -1 ? 'Unknown' : completion + '%'}</span>
                     </div>
+                    ${series.unmatchedCount ? `<div class="text-sm text-amber-300">${series.unmatchedCount} unmatched in Plex</div>` : ''}
+                    ${series.plexIds?.length > 1 ? `<div class="text-sm text-amber-300">Possible duplicates: ${series.plexIds.length} Plex entries</div>` : ''}
                     ${series.missingSpecials ? `<div class="text-blue-400 text-sm font-semibold">${series.missingSpecials} missing special${series.missingSpecials === 1 ? '' : 's'}</div>` : ''}
                     ${series.episodeCheck === 'unavailable' ? '<div class="text-sm text-amber-400">Episode list unavailable</div>' : ''}
                 </div>
@@ -950,7 +948,7 @@
             localStorage.setItem('apiUsageStats', JSON.stringify(apiUsage));
             
             // Update series data with API info
-            Object.assign(series, data.summary);
+            Object.assign(series, data.summary, { retryComparison: false });
             window.refreshSeriesCard(seriesId);
             
             // Only show results if explicitly requested (never from card button)
@@ -998,7 +996,7 @@
                     <span class="text-plex-light">Total Episodes:</span>
                     <span class="text-plex-white">${analysis.totalEpisodes || 0}</span>
                 </div>
-                ${missingCount > 0 ? `
+                ${analysis.completionPercentage == null ? `<p class="text-amber-300">${analysis.summary.unmatchedCount ? 'Review episode numbering' : 'Completion unknown'}</p>` : missingCount > 0 ? `
                     <div class="mt-2 p-2 bg-red-900 bg-opacity-20 rounded-lg">
                         <p class="text-red-400 font-semibold">Missing ${missingCount} episodes</p>
                     </div>
@@ -1168,7 +1166,8 @@
             switch(groupBy) {
                 case 'completion': {
                     const comp = calculateCompletion(s);
-                    if (comp === 100) key = 'Complete';
+                    if (s.unmatchedCount) key = 'Review numbering';
+                    else if (comp === 100) key = 'Complete';
                     else if (comp >= 50) key = 'Partial';
                     else if (comp === -1) key = 'Unknown';
                     else key = 'Incomplete';
@@ -1272,6 +1271,7 @@
     }
     
     function getMissingCount(series) {
+        if (series.unmatchedCount) return 0;
         const total = series.totalEpisodes || 0;
         const local = series.episode_count || series.episodeCount || 0;
         return Math.max(0, total - local);
@@ -1309,10 +1309,16 @@
                 filtered = filtered.filter(series => calculateCompletion(series) === 100);
                 break;
             case 'incomplete':
-                filtered = filtered.filter(series => calculateCompletion(series) < 100);
+                filtered = filtered.filter(s => s.completionPercentage != null && s.completionPercentage < 100);
                 break;
             case 'critical':
-                filtered = filtered.filter(series => calculateCompletion(series) < 50);
+                filtered = filtered.filter(s => s.completionPercentage != null && s.completionPercentage < 50);
+                break;
+            case 'unknown':
+                filtered = filtered.filter(s => !s.unmatchedCount && s.completionPercentage == null);
+                break;
+            case 'review':
+                filtered = filtered.filter(s => s.unmatchedCount || s.plexIds?.length > 1);
                 break;
             case 'specials':
                 filtered = filtered.filter(series => series.missingSpecials > 0);
@@ -1345,22 +1351,49 @@
         return links.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-300 hover:underline">${label} ↗</a>`).join('');
     }
 
-    // Only gaps expand into episode lists. Keep season zero separate from completion.
-    function episodeCoverage({ rows, summary, dataSource }) {
+    // Keep continuous runs compact, without implying that gaps in a run are present.
+    function episodeRanges(season, numbers) {
+        const pad = n => String(n).padStart(2, '0');
+        const runs = [];
+        for (const number of numbers) {
+            const last = runs.at(-1);
+            if (last && number === last.end + 1) last.end = number;
+            else runs.push({ start: number, end: number });
+        }
+        return runs.map(({ start, end }) => `S${pad(season)}E${pad(start)}${start === end ? '' : `–E${pad(end)}`}`).join(', ');
+    }
+
+    function episodeCoverage({ rows, summary, dataSource, unmatchedPlex = [] }) {
         if (!rows) return '<p class="text-sm text-amber-300">No episode list available. Exact gaps and specials could not be checked.</p>';
         const tmdb = dataSource === 'TMDb' && summary.sourceIds?.tmdb;
         const base = /^\d+$/.test(tmdb) ? `https://www.themoviedb.org/tv/${tmdb}` : '';
         const seasonRows = [...rows].sort((a, b) => (a.number || Infinity) - (b.number || Infinity));
+        const conflicts = Object.groupBy(unmatchedPlex, ep => ep.season);
+        const unmatchedProvider = summary.totalEpisodes - summary.episode_count;
         return `
             <section class="rounded-xl bg-black/25 p-4 text-sm">
                 <h3 class="font-semibold">Episode coverage</h3>
-                <p class="text-xs text-plex-light mt-1 mb-3">Presumed gaps by Plex season and episode number. Specials don’t affect completion.</p>
+                <p class="text-xs text-plex-light mt-1 mb-3">Matched by season and episode number. Specials don’t affect completion.</p>
+                ${unmatchedPlex.length ? `
+                    <div class="rounded-lg bg-amber-400/10 p-3 mb-2">
+                        <h4 class="font-semibold text-amber-300">Review numbering · ${unmatchedPlex.length} unmatched in Plex</h4>
+                        <p class="mt-1">Plex and ${escapeHtml(dataSource)} use different episode numbers. An unmatched number does not prove an episode is missing.</p>
+                        <div class="grid sm:grid-cols-2 gap-3 mt-2">
+                            <div><strong>Plex only (${unmatchedPlex.length})</strong>
+                                ${Object.entries(conflicts).map(([season, eps]) => `<div class="font-mono text-xs mt-1">${escapeHtml(episodeRanges(season, eps.map(ep => ep.number)))}</div>`).join('')}
+                            </div>
+                            <div><strong>${escapeHtml(dataSource)} only (${unmatchedProvider})</strong>
+                                ${seasonRows.filter(row => row.number && row.missing.length).map(row => `<div class="font-mono text-xs mt-1">${escapeHtml(episodeRanges(row.number, row.missing.map(ep => ep.number)))}</div>`).join('')}
+                            </div>
+                        </div>
+                    </div>` : ''}
                 <div class="divide-y divide-white/10">
                     ${seasonRows.map(({ number, total, missing, excluded }) => {
                         const name = number ? `Season ${escapeHtml(number)}` : 'Specials';
                         const color = !number ? 'text-blue-400' : missing.length ? 'text-amber-400' : 'text-emerald-400';
                         const label = base ? `<a href="${base}/season/${encodeURIComponent(number)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${name} ↗</a>` : name;
-                        const status = !total ? 'Not counted' : missing.length ? `${missing.length} missing` : 'Complete';
+                        const review = number && unmatchedPlex.length;
+                        const status = !total ? 'Not counted' : missing.length ? `${missing.length} ${review ? 'unmatched' : 'missing'}` : 'Complete';
                         return `<div class="py-2">
                             <div class="flex items-center gap-3 font-semibold ${number ? '' : 'text-blue-400'}">
                                 ${label}
@@ -1368,8 +1401,8 @@
                                 <span class="text-right min-w-24 ${total ? color : 'text-plex-light'}">${status}</span>
                             </div>
                             ${excluded ? `<p class="text-xs text-plex-light mt-1">${excluded} upcoming or undated · excluded from totals</p>` : ''}
-                            ${missing.length ? `<details open class="mt-2">
-                                <summary class="cursor-pointer text-xs text-plex-light">Missing ${number ? 'episodes' : 'specials'}</summary>
+                            ${missing.length ? `<details ${review ? '' : 'open'} class="mt-2">
+                                <summary class="cursor-pointer text-xs text-plex-light">${review ? `Unmatched ${escapeHtml(dataSource)} episodes` : number ? 'Missing episodes' : 'Missing specials'}</summary>
                                 <ul class="mt-1">${missing.map(ep => {
                                     const code = `S${String(number).padStart(2, '0')}E${String(ep.number).padStart(2, '0')}`;
                                     const url = base ? `${base}/season/${number}/episode/${ep.number}` :
@@ -1431,7 +1464,7 @@
                             <span>${series.year || 'Unknown'}${series.endYear && series.endYear !== series.year && ['Ended', 'Canceled'].includes(series.seriesStatus) ? ' – ' + series.endYear : ''}</span>
                             <span>Rating: ${escapeHtml(series.content_rating || 'Not Rated')}</span>
                             <span>${escapeHtml(status)}</span>
-                            <span class="font-semibold ${completion === 100 ? 'text-emerald-400' : 'text-amber-400'}">${completion < 0 ? 'Not analyzed' : completion + '% Complete'}</span>
+                            <span class="font-semibold ${completion === 100 ? 'text-emerald-400' : 'text-amber-400'}">${series.unmatchedCount ? 'Review numbering' : completion < 0 ? 'Completion unknown' : completion + '% Complete'}</span>
                         </div>
                     </div>
                     <button data-action="close-modal" class="text-plex-light hover:text-white text-2xl px-1" title="Close window" aria-label="Close window">×</button>
@@ -1443,8 +1476,10 @@
                         ${series.analyzedAt ? `<span class="ml-auto text-xs">Checked ${new Date(series.analyzedAt).toLocaleString()}</span>` : ''}
                         <button class="btn-secondary rounded-lg px-3 py-1" data-action="refresh-plex" ${loading ? 'disabled' : ''}>Refresh from Plex</button>
                     </div>
+                    ${series.plexIds?.length > 1 ? `<p class="text-sm text-amber-300">Possible duplicates: combined Plex entries ${escapeHtml(series.plexIds.join(', '))}. Each episode number counts once.</p>` : ''}
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        ${[['Seasons', series.season_count, series.totalSeasons], ['Episodes', series.episode_count, series.totalEpisodes],
+                        ${[[series.totalSeasons != null ? 'Seasons matched' : 'Plex seasons', series.season_count, series.totalSeasons],
+                            [series.totalEpisodes != null ? 'Episodes matched' : 'Plex episodes', series.episode_count, series.totalEpisodes],
                             ['Studio', series.studio], ['Genre', series.tags_genre?.replaceAll('|', ', ')]].map(([label, value, total]) => `
                             <div class="bg-black/25 rounded-lg p-3">
                                 <div class="text-xs text-plex-light mb-1">${label}</div>
@@ -1791,7 +1826,7 @@
         if (forceReanalyze) {
             seriesToAnalyze = state.series;
         } else {
-            seriesToAnalyze = state.series.filter(s => !s.episodeCheck);
+            seriesToAnalyze = state.series.filter(s => !s.episodeCheck || s.retryComparison);
         }
         
         if (seriesToAnalyze.length === 0 && !forceReanalyze) {

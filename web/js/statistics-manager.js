@@ -62,11 +62,10 @@ class StatisticsManager {
             this.statistics.overview.totalSeries++;
             // Handle both field names (from database and from API)
             const totalEps = series.totalEpisodes || series.total_episodes || 0;
-            const availableEps = series.episode_count || series.available_episodes || 0;
 
             this.statistics.overview.totalEpisodes += totalEps;
 
-            if (availableEps === totalEps && totalEps > 0) {
+            if (series.completionPercentage === 100) {
                 this.statistics.overview.completeSeries++;
             }
 

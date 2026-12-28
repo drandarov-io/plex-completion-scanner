@@ -168,44 +168,6 @@ class ExternalApiRepository extends IExternalApiRepository {
   }
 
   /**
-   * Use AI to verify or enhance metadata
-   * @param {SeriesMetadata} metadata - Metadata to verify
-   * @param {Object} options - AI options
-   * @returns {Promise<SeriesMetadata>} Enhanced metadata
-   */
-  async enhanceWithAI(metadata, options = {}) {
-    try {
-      // Convert domain entity back to format expected by legacy service
-      const legacyFormat = MetadataMapper.toDTO(metadata);
-      
-      // Use the existing verifySeriesMetadata function
-      const enhancedData = await this.tvApiService.verifySeriesMetadata(
-        metadata.title, 
-        metadata.getYear(), 
-        legacyFormat, 
-        options
-      );
-
-      if (!enhancedData) {
-        return metadata; // Return original if enhancement fails
-      }
-
-      // Create enhanced DTO
-      const enhancedDTO = MetadataMapper.fromApiResponse(enhancedData, 'openai');
-      
-      if (!enhancedDTO) {
-        return metadata; // Return original if mapping fails
-      }
-
-      // Return enhanced domain entity
-      return MetadataMapper.toDomain(enhancedDTO, metadata.seriesId);
-    } catch (error) {
-      console.error('Error enhancing metadata with AI:', error.message);
-      return metadata; // Return original on error
-    }
-  }
-
-  /**
    * Analyze series using the legacy analyzeSeries function
    * @param {Series} series - Series to analyze
    * @param {Object} options - Analysis options

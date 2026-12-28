@@ -295,19 +295,22 @@ class AdvancedSearch {
             if (yearEnd && series.year > parseInt(yearEnd)) return false;
 
             // Status/completeness filter: episode_count = owned, totalEpisodes = expected
-            const expectedEpisodes = series.totalEpisodes || 0;
-            const completeness = expectedEpisodes > 0
-                ? (series.episode_count / expectedEpisodes) * 100
-                : 0;
+            const completeness = series.completionPercentage;
             switch (activeStatus) {
                 case 'complete':
-                    if (completeness < 100) return false;
+                    if (completeness !== 100) return false;
                     break;
                 case 'incomplete':
-                    if (completeness >= 100) return false;
+                    if (completeness == null || completeness >= 100) return false;
                     break;
                 case 'critical':
-                    if (completeness >= 50) return false;
+                    if (completeness == null || completeness >= 50) return false;
+                    break;
+                case 'unknown':
+                    if (completeness != null || series.unmatchedCount) return false;
+                    break;
+                case 'review':
+                    if (!series.unmatchedCount && !(series.plexIds?.length > 1)) return false;
                     break;
             }
 

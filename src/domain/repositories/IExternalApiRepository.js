@@ -49,15 +49,6 @@ class IExternalApiRepository {
     throw new Error('Method getApiHealthStatus must be implemented');
   }
 
-  /**
-   * Use AI to verify or enhance metadata
-   * @param {SeriesMetadata} metadata - Metadata to verify
-   * @param {Object} options - AI options
-   * @returns {Promise<SeriesMetadata>} Enhanced metadata
-   */
-  async enhanceWithAI(metadata, options = {}) {
-    throw new Error('Method enhanceWithAI must be implemented');
-  }
 }
 
 module.exports = IExternalApiRepository;

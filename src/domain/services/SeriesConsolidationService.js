@@ -3,10 +3,11 @@
  * Handles the business logic for merging duplicate series entries
  */
 const Series = require('../entities/Series');
+const { releaseKey } = require('./series-identity');
 
 class SeriesConsolidationService {
   /**
-   * Consolidate an array of series by title, merging duplicates
+   * Consolidate copies of the same release
    * @param {Series[]} seriesArray - Array of series to consolidate
    * @returns {Series[]} Consolidated series array
    */
@@ -23,7 +24,7 @@ class SeriesConsolidationService {
         throw new Error('All items must be Series instances');
       }
 
-      const normalizedTitle = this.normalizeTitle(series.title);
+      const normalizedTitle = releaseKey(series);
       
       if (consolidatedMap.has(normalizedTitle)) {
         // Merge with existing series

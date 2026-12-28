@@ -57,6 +57,7 @@ class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "complete": 0,
             "incomplete": 0,
             "critical": 0,
+            "unknown": 0,
             "completion_pct": 0.0,
             "series": [],
         }
@@ -90,7 +91,9 @@ class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 for s in series_list:
                     total_eps = s.get("totalEpisodes", 0)
                     owned_eps = s.get("episode_count", 0)
-                    if total_eps and total_eps > 0:
+                    if not total_eps or s.get("unmatchedCount"):
+                        data["unknown"] += 1
+                    else:
                         pct = (owned_eps / total_eps) * 100
                         if pct >= 100:
                             data["complete"] += 1

@@ -71,5 +71,5 @@
         // Only prevent default/stop propagation for actions we handled
         e.preventDefault();
     });
-    
+
 })();
