@@ -11,6 +11,7 @@ const rateLimit = require('express-rate-limit');
 
 // Import custom modules
 const tvApiService = require('./tv-api-service');
+const compareEpisodes = require('./services/episode-comparison');
 let secureDb;
 try {
     secureDb = require('./services/SecureDatabaseService');
@@ -302,6 +303,8 @@ function consolidateSeriesByTitle(series) {
     if (consolidatedMap.has(title)) {
       // Merge with existing series
       const existing = consolidatedMap.get(title);
+      existing.plexIds ??= [existing.id];
+      existing.plexIds.push(s.id);
       
       // Combine episode and season counts (take maximum)
       existing.episode_count = Math.max(existing.episode_count || 0, s.episode_count || 0);
@@ -552,23 +555,33 @@ async function saveCacheImmediate() {
 
 // Merge cached analysis results into series data so the frontend
 // doesn't lose analysis info when localStorage expires
+function analysisSummary(meta, series, analyzedAt) {
+  const plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
+  const plexSeasonCount = series.plexSeasonCount ?? series.season_count ?? 0;
+  const episode_count = meta.matchedEpisodes ?? plexEpisodeCount;
+  const totalEpisodes = meta.totalEpisodes || 0;
+  return {
+    plexEpisodeCount, plexSeasonCount, episode_count, totalEpisodes, analyzedAt,
+    season_count: meta.matchedSeasons ?? plexSeasonCount,
+    totalSeasons: meta.totalSeasons,
+    completionPercentage: totalEpisodes ? Math.min(100, Math.floor(100 * episode_count / totalEpisodes)) : 0,
+    seriesStatus: meta.status,
+    endYear: meta.lastAired ? new Date(meta.lastAired).getFullYear() : null,
+    dataSource: meta.source,
+    sourceIds: meta.sourceIds ?? {},
+    missingSpecials: meta.missingSpecials ?? 0,
+    episodeCheck: meta.rows ? 'checked' : meta.episodeCheck
+  };
+}
+
 function mergeAnalysisCache(seriesList) {
   if (analysisCache.size === 0) return seriesList;
   let merged = 0;
   for (const series of seriesList) {
     const cached = analysisCache.get(series.id);
     if (cached && cached.metadata) {
-      const meta = cached.metadata;
-      const totalEpisodes = meta.totalEpisodes || 0;
-      const localEpisodes = series.episode_count || 0;
-      series.totalSeasons = meta.totalSeasons || series.totalSeasons;
-      series.totalEpisodes = totalEpisodes;
-      series.completionPercentage = totalEpisodes > 0
-        ? Math.round((localEpisodes / totalEpisodes) * 100)
-        : 0;
-      series.seriesStatus = meta.status || series.seriesStatus;
-      series.endYear = meta.lastAired ? new Date(meta.lastAired).getFullYear() : series.endYear;
-      series.analyzedAt = cached.analyzedAt;
+      Object.assign(series, analysisSummary(cached.metadata, series, cached.analyzedAt));
+      if (cached.plexEpisodeCount !== series.plexEpisodeCount) series.episodeCheck = null;
       merged++;
     }
   }
@@ -912,9 +925,11 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
   try {
     let metadata;
     
-    // Check cache first
-    if (analysisCache.has(series.id)) {
-      const cached = analysisCache.get(series.id);
+    // Reuse a current comparison for details; old count-only results need a fresh match.
+    const cached = analysisCache.get(series.id);
+    const plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
+    if (req.body.details === true && !req.body.refresh && cached?.metadata?.rows && cached.plexEpisodeCount === plexEpisodeCount &&
+        cached.analyzedAt.slice(0, 10) === new Date().toISOString().slice(0, 10)) {
       metadata = cached.metadata;
       console.log(`Using cached data for: ${series.title}`);
       
@@ -938,11 +953,37 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
         }
       }
       
-      metadata = await tvApiService.analyzeSeries(series, { 
+      metadata = await tvApiService.analyzeSeries({
+        title: series.title, year: series.year, summary: series.summary, originally_available_at: series.originally_available_at,
+        episode_count: plexEpisodeCount, season_count: series.plexSeasonCount ?? series.season_count
+      }, {
         useMultipleApis: useVerified,
         useOpenAI: useOpenAI 
       });
       
+      // Combine Plex copies before matching provider season/episode numbers.
+      if (metadata.hasEpisodeList) {
+        const ids = series.plexIds ?? [series.id];
+        if (!Array.isArray(ids) || !ids.length || !ids.every(id => Number.isSafeInteger(id) && id > 0)) {
+          throw new Error('Invalid Plex series IDs');
+        }
+        const library = [];
+        for (const id of ids) {
+          const episodes = isApiMode()
+            ? await container.get('plexApiService').getEpisodeNumbers(id)
+            : await secureDb.getEpisodeNumbers(getPlexDbPath(), id);
+          library.push(...episodes);
+        }
+        if (!library.length && plexEpisodeCount) throw new Error('Plex returned no episode numbers');
+        const { seasons, ...info } = metadata;
+        metadata = { ...info, ...compareEpisodes(seasons, library) };
+      } else {
+        if (cached?.metadata?.rows || ['TMDb', 'TheTVDB'].includes(cached?.metadata?.source)) {
+          throw new Error('Episode list unavailable. Previous analysis retained.');
+        }
+        metadata.episodeCheck = 'unavailable';
+      }
+
       // Update WebSocket progress if available
       if (taskId) {
         try {
@@ -956,6 +997,7 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       // Cache the result
       const cacheEntry = {
         seriesId: series.id,
+        plexEpisodeCount,
         title: series.title,
         metadata: metadata,
         analyzedAt: new Date().toISOString()
@@ -964,22 +1006,22 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       await saveCache();
     }
     
-    // Calculate completion percentage
-    const totalEpisodes = metadata.totalEpisodes || 0;
-    const localEpisodes = series.episode_count || 0;
-    const completionPercentage = totalEpisodes > 0 
-      ? Math.round((localEpisodes / totalEpisodes) * 100)
-      : 0;
+    // Keep episode lists out of the browser's library-wide cache.
+    const summary = analysisSummary(metadata, series, analysisCache.get(series.id).analyzedAt);
     
     const result = {
       id: series.id,
       title: escapeHtml(series.title),
-      localSeasons: series.season_count || 0,
-      localEpisodes: localEpisodes,
+      summary,
+      rows: req.body.details ? metadata.rows : undefined,
+      matchedTitle: metadata.title,
+      localSeasons: summary.season_count,
+      localEpisodes: summary.episode_count,
       totalSeasons: metadata.totalSeasons || 0,
-      totalEpisodes: totalEpisodes,
-      completionPercentage: completionPercentage,
-      missingEpisodes: metadata.missingEpisodes || [],
+      totalEpisodes: summary.totalEpisodes,
+      completionPercentage: summary.completionPercentage,
+      missingEpisodes: metadata.rows?.filter(row => row.number && row.missing.length)
+        .map(row => ({ season: row.number, episodes: row.missing.map(ep => ep.number) })) ?? [],
       overview: escapeHtml(metadata.overview || series.summary || ''),
       firstAired: metadata.firstAired,
       lastAired: metadata.lastAired,
@@ -1481,14 +1523,12 @@ async function startServer() {
       console.log('╔═══════════════════════════════════════════════════════════════╗');
       console.log(`║  Series Complete for Plex by Andreas Wendorf runs on ${url}  ║`);
       console.log('╚═══════════════════════════════════════════════════════════════╝');
-      if (!isHomeAssistant()) {
-        console.log('\nDer Browser sollte sich automatisch öffnen...\n');
-      }
       console.log('Monitoring active at /api/monitoring/dashboard');
       console.log(`WebSocket active at ws://${HOST}:${PORT}/ws`);
 
-      // Open browser on Windows (not in HA mode)
-      if (process.platform === 'win32' && !isHomeAssistant()) {
+      // Development restarts should reuse the existing browser tab.
+      if (process.platform === 'win32' && !isHomeAssistant() && process.env.NODE_ENV !== 'development') {
+        console.log('\nDer Browser sollte sich automatisch öffnen...\n');
         require('child_process').exec(`start ${url}`);
       }
     });

@@ -329,7 +329,7 @@ async function authenticateTheTVDB() {
 async function searchTheTVDB(seriesName, year) {
     const cacheKey = getCacheKey('thetvdb', seriesName, year);
     const cached = await loadFromCache(cacheKey);
-    if (cached) {
+    if (cached?.sourceIds?.tvdb) {
         monitor.trackCache(true);
         return cached;
     }
@@ -383,10 +383,10 @@ async function searchTheTVDB(seriesName, year) {
         
         if (episodeArray && episodeArray.length > 0) {
             episodeArray.forEach(episode => {
-                const seasonNum = episode.seasonNumber || episode.season;
+                const seasonNum = episode.seasonNumber ?? episode.season;
                 const episodeNum = episode.number || episode.episodeNumber;
                 
-                if (!seasonNum || seasonNum === 0) return; // Skip specials
+                if (seasonNum == null || !episodeNum) throw new Error('Incomplete TheTVDB episode numbering');
                 
                 if (!seasons[seasonNum]) {
                     seasons[seasonNum] = {
@@ -396,6 +396,7 @@ async function searchTheTVDB(seriesName, year) {
                 }
                 
                 seasons[seasonNum].episodes.push({
+                    id: episode.id,
                     number: episodeNum,
                     title: episode.name || episode.title,
                     aired: episode.aired || episode.firstAired
@@ -452,13 +453,15 @@ async function searchTheTVDB(seriesName, year) {
 
         const result = {
             source: 'TheTVDB',
+            sourceIds: { tvdb: seriesId },
             title: extendedData.name || series.name,
             year: extendedData.year || series.year,
             status: extendedData.status?.name || series.status || 'Unknown',
             isEnded: ['Ended', 'Canceled', 'Cancelled'].includes(extendedData.status?.name || series.status),
             firstAired: firstAiredDate,
             lastAired: lastAiredDate,
-            totalSeasons: Object.keys(seasons).length,
+            hasEpisodeList: episodeArray.length > 0,
+            totalSeasons: Object.keys(seasons).filter(n => Number(n) > 0).length,
             totalEpisodes: totalEpisodes,
             seasons: Object.values(seasons).map(s => ({
                 number: s.number,
@@ -504,7 +507,7 @@ async function searchTheTVDB(seriesName, year) {
 async function searchTMDb(seriesName, year) {
     const cacheKey = getCacheKey('tmdb', seriesName, year);
     const cached = await loadFromCache(cacheKey);
-    if (cached) {
+    if (cached?.hasEpisodeList) {
         monitor.trackCache(true);
         return cached;
     }
@@ -545,35 +548,47 @@ async function searchTMDb(seriesName, year) {
         const series = searchResponse.data.results[0];
         
         // Get detailed info
-        const detailResponse = await axios.get(`https://api.themoviedb.org/3/tv/${series.id}`, {
+        const seriesUrl = `https://api.themoviedb.org/3/tv/${series.id}`;
+        const { data: details } = await axios.get(seriesUrl, {
             params: {
                 api_key: apiKey,
-                language: 'de-DE'
+                language: 'de-DE',
+                append_to_response: 'season/0,season/1'
             }
         });
 
-        const details = detailResponse.data;
-        
-        // Parse seasons
-        const seasons = details.seasons
-            .filter(s => s.season_number > 0) // Skip specials
-            .map(s => ({
-                number: s.season_number,
-                episodeCount: s.episode_count,
-                episodes: [] // TMDb doesn't give episode details in this call
-            }))
-            .sort((a, b) => a.number - b.number);
+        // Fetch actual episode numbers in TMDb's batches of up to 20 seasons.
+        const remaining = details.seasons.map(s => `season/${s.season_number}`).filter(key => !details[key]);
+        while (remaining.length) {
+            const keys = remaining.splice(0, 20);
+            const { data } = await rateLimiter.throttle('tmdb', () => axios.get(seriesUrl, {
+                params: { api_key: apiKey, language: 'de-DE', append_to_response: keys.join(',') }
+            }));
+            for (const key of keys) details[key] = data[key];
+        }
+
+        // Keep dates in the provider cache so future episodes can become eligible.
+        const today = new Date().toISOString().slice(0, 10);
+        const seasons = details.seasons.map(({ season_number: number, episode_count }) => {
+            const list = details[`season/${number}`]?.episodes;
+            if (!Array.isArray(list) || list.length < episode_count) throw new Error(`Incomplete TMDb season ${number}`);
+            const episodes = list.map(ep => ({ number: ep.episode_number, title: ep.name, aired: ep.air_date }));
+            return { number, episodes, episodeCount: episodes.filter(ep => ep.aired && ep.aired <= today).length };
+        });
+        const regularSeasons = seasons.filter(s => s.number > 0 && s.episodeCount);
 
         const result = {
             source: 'TMDb',
+            sourceIds: { tmdb: series.id },
+            hasEpisodeList: true,
             title: details.name || details.original_name,
             year: details.first_air_date ? new Date(details.first_air_date).getFullYear() : null,
             status: details.status,
             isEnded: details.status === 'Ended' || details.status === 'Canceled',
             firstAired: details.first_air_date,
             lastAired: details.last_air_date || null,
-            totalSeasons: details.number_of_seasons || seasons.length,
-            totalEpisodes: details.number_of_episodes || 0,
+            totalSeasons: regularSeasons.length,
+            totalEpisodes: regularSeasons.reduce((sum, season) => sum + season.episodeCount, 0),
             seasons,
             // Add poster URLs from TMDb
             thumb: details.poster_path ? `https://image.tmdb.org/t/p/w342${details.poster_path}` : null,
@@ -582,7 +597,7 @@ async function searchTMDb(seriesName, year) {
         };
 
         // Validate result
-        if (!result.title || result.totalSeasons === 0) {
+        if (!result.title || !seasons.some(s => s.number > 0)) {
             console.log('TMDb returned incomplete data');
             return null;
         }
@@ -661,6 +676,7 @@ async function searchIMDb(seriesName, year) {
                 network: data.Production || 'Unknown',
                 imdbRating: parseFloat(data.imdbRating) || 0,
                 imdbId: data.imdbID,
+                sourceIds: { imdb: data.imdbID },
                 // Poster URLs for consistency with other APIs
                 thumb: posterUrl,
                 art: posterUrl, // OMDb only provides poster, use same for backdrop
@@ -750,7 +766,7 @@ async function getSeriesMetadata(seriesName, year, specificApi = null) {
     // Try TMDb first (most reliable)
     try {
         let metadata = await searchTMDb(seriesName, year);
-        if (metadata && metadata.totalSeasons > 0) {
+        if (metadata?.hasEpisodeList) {
             console.log(`[OK] Found on TMDb: ${seriesName}`);
             metadata.fallbackUsed = false;
             return metadata;
@@ -852,7 +868,7 @@ Return only valid JSON with actual numbers and boolean:
         
         try {
             let metadata = await searchTMDb(seriesName, null);
-            if (metadata && metadata.totalSeasons > 0) {
+            if (metadata?.hasEpisodeList) {
                 console.log(`[OK] Found on TMDb (without year): ${seriesName}`);
                 metadata.fallbackUsed = true;
                 metadata.fallbackReason = 'year_mismatch';
@@ -863,20 +879,12 @@ Return only valid JSON with actual numbers and boolean:
         }
     }
     
-    // Try IMDb as last resort
-    if (apiResults.tmdb !== 'error' || apiResults.thetvdb !== 'error') {
-        try {
-            console.log(`Trying IMDb as last resort for ${seriesName}...`);
-            let metadata = await searchIMDb(seriesName, year);
-            if (metadata) {
-                metadata.fallbackUsed = true;
-                metadata.fallbackReason = 'last_resort';
-                console.log(`[OK] Found on IMDb (last resort): ${seriesName}`);
-                return metadata;
-            }
-        } catch (error) {
-            console.error(`IMDb error: ${error.message}`);
-        }
+    // Try IMDb once, including when both primary providers failed.
+    const imdb = await searchIMDb(seriesName, year);
+    if (imdb) {
+        imdb.fallbackUsed = true;
+        imdb.fallbackReason = 'last_resort';
+        return imdb;
     }
     
     console.log(`[FAIL] No metadata found for: ${seriesName}`);
@@ -896,6 +904,7 @@ async function verifySeriesMetadata(seriesName, year) {
         if (tmdbResult) {
             results.push({
                 source: 'TMDb',
+                sourceIds: tmdbResult.sourceIds,
                 totalSeasons: tmdbResult.totalSeasons,
                 totalEpisodes: tmdbResult.totalEpisodes,
                 isEnded: tmdbResult.isEnded
@@ -911,6 +920,7 @@ async function verifySeriesMetadata(seriesName, year) {
         if (tvdbResult) {
             results.push({
                 source: 'TheTVDB',
+                sourceIds: tvdbResult.sourceIds,
                 totalSeasons: tvdbResult.totalSeasons,
                 totalEpisodes: tvdbResult.totalEpisodes,
                 isEnded: tvdbResult.isEnded
@@ -1155,6 +1165,7 @@ async function analyzeSeries(series, options = {}) {
         if (useMultipleApis && metadata) {
             console.log(`Verifying ${series.title} with multiple APIs...`);
             const verification = await verifySeriesMetadata(series.title, series.year);
+            metadata.sourceIds = Object.assign({}, ...verification.sources.map(s => s.sourceIds), metadata.sourceIds);
             if (verification && verification.verified) {
                 metadata = {
                     ...metadata,
@@ -1164,12 +1175,6 @@ async function analyzeSeries(series, options = {}) {
                     verificationSources: verification.verificationSources
                 };
             }
-        }
-        
-        // Try IMDb as fallback if no data yet
-        if (!metadata) {
-            console.log(`Trying IMDb fallback for ${series.title}...`);
-            metadata = await searchIMDb(series.title, series.year);
         }
         
         // Use local data as last resort

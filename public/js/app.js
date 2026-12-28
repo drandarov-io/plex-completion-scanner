@@ -82,9 +82,7 @@
             if (analyzeModalBtn) {
                 const seriesId = analyzeModalBtn.dataset.seriesId;
                 if (seriesId) {
-                    analyzeSeries(parseInt(seriesId));
-                    const modal = analyzeModalBtn.closest('.fixed');
-                    if (modal) modal.remove();
+                    showDetails(parseInt(seriesId), true);
                 }
             }
             
@@ -743,7 +741,7 @@
     function calculateCompletion(series) {
         // Use cached analysis data if available
         if (series.totalEpisodes && series.totalEpisodes > 0) {
-            const completion = Math.round((series.episode_count / series.totalEpisodes) * 100);
+            const completion = Math.floor((series.episode_count / series.totalEpisodes) * 100);
             return Math.min(100, completion);
         }
         // Without API data, we can't know if it's complete
@@ -770,10 +768,21 @@
             return;
         }
         
+        // Distinguish a partial specials check from a library with no gaps.
+        const specials = state.currentFilter === 'specials' && state.series.length > 0;
+        const note = document.getElementById('specials-note');
+        note.classList.toggle('hidden', !specials);
+        if (specials) {
+            const checked = state.series.filter(s => s.episodeCheck === 'checked').length;
+            note.textContent = (state.filteredSeries.length ? '' : 'No matching series with missing specials. ') +
+                `Specials checked for ${checked} of ${state.series.length} series.` +
+                (state.series.some(s => !s.episodeCheck) ? ' Use Analyze All to check the rest.' : '');
+        }
+
         if (state.filteredSeries.length === 0) {
             console.log('No filtered series, showing empty state');
             grid.style.display = 'none';
-            if (emptyState) emptyState.style.display = 'block';
+            if (emptyState) emptyState.style.display = specials ? 'none' : 'block';
             removePaginationControls();
             return;
         }
@@ -821,7 +830,7 @@
             console.log(`SUCCESS: Grid innerHTML set, length: ${grid.innerHTML.length}`);
             
             // Add event listeners to series card buttons using event delegation
-            grid.addEventListener('click', (e) => {
+            grid.onclick = (e) => {
                 const analyzeBtn = e.target.closest('.series-analyze-btn');
                 if (analyzeBtn) {
                     const seriesId = parseInt(analyzeBtn.getAttribute('data-series-id'));
@@ -835,8 +844,8 @@
                     showDetails(seriesId);
                     return;
                 }
-            });
-            
+            };
+
             // Update pagination controls
             updatePaginationControls();
             
@@ -865,9 +874,9 @@
         
         return `
             <div class="series-card glass-effect rounded-xl p-6 cursor-pointer" data-series-id="${series.id}">
-                <div class="flex items-start justify-between mb-4">
+                <div class="flex items-start justify-between gap-2 mb-4">
                     <h3 class="text-lg font-semibold text-plex-white line-clamp-2">${escapeHtml(series.title)}</h3>
-                    <div class="status-icon ${statusClass}">
+                    <div class="status-icon shrink-0 ${statusClass}">
                         ${statusIcon}
                     </div>
                 </div>
@@ -902,6 +911,8 @@
                         <span class="text-plex-light">Complete:</span>
                         <span class="completion-percentage ${statusClass} font-semibold">${completion === -1 ? 'Unknown' : completion + '%'}</span>
                     </div>
+                    ${series.missingSpecials ? `<div class="text-blue-400 text-sm font-semibold">${series.missingSpecials} missing special${series.missingSpecials === 1 ? '' : 's'}</div>` : ''}
+                    ${series.episodeCheck === 'unavailable' ? '<div class="text-sm text-amber-400">Episode list unavailable</div>' : ''}
                 </div>
                 
                 <div class="mt-4 pt-4 border-t border-plex-gray">
@@ -912,16 +923,13 @@
                             </svg>
                             <span>Analyze</span>
                         </button>
-                        <button data-action="details" data-series-id="${series.id}" class="series-details-btn py-2 px-3 bg-plex-gray text-plex-white rounded-lg text-sm hover:bg-opacity-70 transition">
+                        <button data-action="details" data-series-id="${series.id}" aria-label="Series details" class="series-details-btn py-2 px-3 bg-plex-gray text-plex-white rounded-lg text-sm hover:bg-opacity-70 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                         </button>
                     </div>
-                </div>
-                
-                <div id="analysis-${series.id}" class="mt-4 hidden">
-                    <!-- Analysis results will be inserted here -->
+                    <div id="analysis-${series.id}" class="mt-4 hidden"></div>
                 </div>
             </div>
         `;
@@ -963,14 +971,8 @@
 
     // Just analyze without showing results
     window.quickAnalyze = async function(seriesId) {
-        // Check if already analyzed
-        const series = state.series.find(s => s.id === seriesId);
-        if (series && series.totalEpisodes) {
-            return;
-        }
-        
         // Show loading state on button
-        const button = document.querySelector(`[data-series-id="${seriesId}"] button[onclick*="quickAnalyze"]`);
+        const button = document.querySelector(`.series-analyze-btn[data-series-id="${seriesId}"]`);
         if (button) {
             const originalContent = button.innerHTML;
             button.innerHTML = `
@@ -979,8 +981,10 @@
             button.disabled = true;
             
             try {
-                await analyzeSeries(seriesId, false); // false = don't show results
-                showNotification('success', 'Analysis complete');
+                const result = await analyzeSeries(seriesId, false);
+                if (state.currentFilter !== 'all') filterSeries();
+                if (result.summary.episodeCheck === 'unavailable') showNotification('warning', 'Episode list unavailable');
+                else showNotification('success', 'Analysis complete');
             } catch (error) {
                 showNotification('error', 'Analysis failed');
             } finally {
@@ -993,11 +997,9 @@
     };
     
     // Analyze series
-    window.analyzeSeries = async function(seriesId, showResults = true, silent = false, signal = null) {
+    window.analyzeSeries = async function(seriesId, showResults = true, silent = false, signal = null, details = false, refresh = false) {
         const analysisDiv = document.getElementById(`analysis-${seriesId}`);
-        if (!analysisDiv) return;
-        
-        if (showResults) {
+        if (showResults && analysisDiv) {
             analysisDiv.classList.remove('hidden');
             analysisDiv.innerHTML = `
                 <div class="flex items-center space-x-2 text-plex-light">
@@ -1013,7 +1015,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
                     series: state.series.find(s => s.id === seriesId),
-                    silent: silent // Pass silent flag to server
+                    silent, details, refresh
                 })
             };
             
@@ -1050,15 +1052,7 @@
             // Update series data with API info
             const seriesIndex = state.series.findIndex(s => s.id === seriesId);
             if (seriesIndex !== -1) {
-                state.series[seriesIndex] = {
-                    ...state.series[seriesIndex],
-                    totalSeasons: data.totalSeasons,
-                    totalEpisodes: data.totalEpisodes,
-                    completionPercentage: data.completionPercentage,
-                    seriesStatus: data.status,
-                    endYear: data.lastAired ? new Date(data.lastAired).getFullYear() : null
-                };
-                saveToCache(); // Save updated data
+                Object.assign(state.series[seriesIndex], data.summary);
             }
             
             // Auto-refresh the card with new data
@@ -1068,6 +1062,7 @@
             if (showResults) {
                 displayAnalysisResults(seriesId, data);
             }
+            return data;
         } catch (error) {
             if (showResults && analysisDiv) {
                 analysisDiv.innerHTML = `
@@ -1421,6 +1416,9 @@
             case 'critical':
                 filtered = filtered.filter(series => calculateCompletion(series) < 50);
                 break;
+            case 'specials':
+                filtered = filtered.filter(series => series.missingSpecials > 0);
+                break;
         }
         
         state.filteredSeries = filtered;
@@ -1440,102 +1438,119 @@
         }
     };
     
-    // Show details
-    window.showDetails = function(seriesId) {
+    // Only link IDs returned by the providers, never a title search or a Plex ID.
+    function sourceLinks({ tmdb, tvdb, imdb } = {}) {
+        const links = [];
+        if (/^\d+$/.test(tmdb)) links.push(['TMDb', `https://www.themoviedb.org/tv/${tmdb}`]);
+        if (/^\d+$/.test(tvdb)) links.push(['TheTVDB', `https://thetvdb.com/dereferrer/series/${tvdb}`]);
+        if (/^tt\d+$/.test(imdb)) links.push(['IMDb', `https://www.imdb.com/title/${imdb}/`]);
+        return links.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-300 hover:underline">${label} ↗</a>`).join('');
+    }
+
+    // Only gaps expand into episode lists. Keep season zero separate from completion.
+    function episodeCoverage({ rows, summary, dataSource }) {
+        if (!rows) return '<p class="text-sm text-amber-300">No episode list available. Exact gaps and specials could not be checked.</p>';
+        const tmdb = dataSource === 'TMDb' && summary.sourceIds?.tmdb;
+        const base = /^\d+$/.test(tmdb) ? `https://www.themoviedb.org/tv/${tmdb}` : '';
+        const seasonRows = [...rows].sort((a, b) => (a.number || Infinity) - (b.number || Infinity));
+        return `
+            <section class="rounded-xl bg-black/25 p-4 text-sm">
+                <h3 class="font-semibold">Episode coverage</h3>
+                <p class="text-xs text-plex-light mt-1 mb-3">Presumed gaps by Plex season and episode number. Specials don’t affect completion.</p>
+                <div class="divide-y divide-white/10">
+                    ${seasonRows.map(({ number, total, missing, excluded }) => {
+                        const name = number ? `Season ${escapeHtml(number)}` : 'Specials';
+                        const color = !number ? 'text-blue-400' : missing.length ? 'text-amber-400' : 'text-emerald-400';
+                        const label = base ? `<a href="${base}/season/${encodeURIComponent(number)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${name} ↗</a>` : name;
+                        const status = !total ? 'Not counted' : missing.length ? `${missing.length} missing` : 'Complete';
+                        return `<div class="py-2">
+                            <div class="flex items-center gap-3 font-semibold ${number ? '' : 'text-blue-400'}">
+                                ${label}
+                                <span class="ml-auto tabular-nums">${total ? `${total - missing.length} / ${total}` : ''}</span>
+                                <span class="text-right min-w-24 ${total ? color : 'text-plex-light'}">${status}</span>
+                            </div>
+                            ${excluded ? `<p class="text-xs text-plex-light mt-1">${excluded} upcoming or undated · excluded from totals</p>` : ''}
+                            ${missing.length ? `<details open class="mt-2">
+                                <summary class="cursor-pointer text-xs text-plex-light">Missing ${number ? 'episodes' : 'specials'}</summary>
+                                <ul class="mt-1">${missing.map(ep => {
+                                    const code = `S${String(number).padStart(2, '0')}E${String(ep.number).padStart(2, '0')}`;
+                                    const url = base ? `${base}/season/${number}/episode/${ep.number}` :
+                                        /^\d+$/.test(ep.id) ? `https://thetvdb.com/dereferrer/episode/${ep.id}` : '';
+                                    const title = `<span class="font-mono ${color}">${escapeHtml(code)}</span> ${escapeHtml(ep.title)}`;
+                                    return `<li class="flex flex-wrap justify-between gap-2 py-1">
+                                        ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${title} ↗</a>` : title}
+                                        <time class="text-xs text-plex-light">${escapeHtml(ep.aired)}</time>
+                                    </li>`;
+                                }).join('')}</ul>
+                            </details>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            </section>`;
+    }
+
+    // Render immediately, then refresh only the dialog that requested this comparison.
+    window.showDetails = async function(seriesId, refresh = false) {
         const series = state.series.find(s => s.id === seriesId);
         if (!series) return;
 
-        // Auto-analyze if not done yet (silently in background)
-        if (!series.totalEpisodes) {
-            quickAnalyze(seriesId);
-        }
-
-        // Remove any existing detail modals first
-        document.querySelectorAll('.series-detail-modal').forEach(m => m.remove());
-
-        // Create detail modal
+        document.querySelector('.series-detail-modal')?.remove();
         const modal = document.createElement('div');
-        modal.className = 'series-detail-modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
-        modal.onclick = function(e) {
-            if (e.target === modal) modal.remove();
-        };
-        
+        modal.className = 'series-detail-modal fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'series-detail-title');
+        modal.onclick = e => { if (e.target === modal) modal.remove(); };
+        modal.onkeydown = e => { if (e.key === 'Escape') modal.remove(); };
+        document.body.appendChild(modal);
+        renderDetails(modal, series);
+        modal.querySelector('[data-action="close-modal"]').focus({ preventScroll: true });
+
+        try {
+            const result = await analyzeSeries(seriesId, false, true, null, true, refresh);
+            if (modal.isConnected) renderDetails(modal, series, result);
+            if (state.currentFilter !== 'all') filterSeries();
+        } catch (error) {
+            if (modal.isConnected) renderDetails(modal, series, null, error.message);
+        }
+    };
+
+    function renderDetails(modal, series, result, error) {
         const completion = calculateCompletion(series);
-        const statusClass = completion === 100 ? 'text-green-500' : 
-                           completion === -1 ? 'text-gray-500' :
-                           completion < 50 ? 'text-red-500' : 'text-yellow-500';
-        
+        const links = sourceLinks(series.sourceIds);
+        const loading = !result && !error;
+        const status = series.seriesStatus === 'Ended' ? 'Series Ended' : series.seriesStatus;
+        const focused = modal.contains(document.activeElement);
         modal.innerHTML = `
-            <div class="glass-effect rounded-xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                <div class="mb-6">
-                    <!-- Details -->
+            <div class="glass-effect rounded-xl p-4 sm:p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-start gap-3 mb-4">
                     <div>
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <h2 class="text-2xl font-bold text-plex-white mb-2">${escapeHtml(series.title)}</h2>
-                        <div class="flex items-center space-x-4 text-sm text-plex-light">
-                            <span class="text-plex-white font-bold">
-                                ${series.year ? (
-                                    (series.seriesStatus === 'Ended' || series.seriesStatus === 'Canceled') ? 
-                                        (series.endYear && series.endYear !== series.year ? 
-                                            `${series.year} - ${series.endYear}` : 
-                                            series.endYear === series.year ?
-                                                series.year :
-                                                `${series.year} - ?`) :
-                                    (series.seriesStatus === 'Continuing' || series.seriesStatus === 'Returning Series' || 
-                                     series.seriesStatus === 'In Production' || !series.seriesStatus) ?
-                                        `${series.year} - ...` :
-                                        series.year
-                                ) : 'Unknown'}
-                            </span>
-                            <span>•</span>
-                            <span>Rating: ${series.content_rating || 'Not Rated'}</span>
-                            ${series.seriesStatus === 'Ended' ? 
-                                '<span>•</span><span class="text-red-400 font-semibold">Series Ended</span>' : 
-                                series.seriesStatus === 'Continuing' ?
-                                '<span>•</span><span class="text-green-400 font-semibold">Ongoing</span>' : ''}
-                            <span>•</span>
-                            <span class="${statusClass} font-semibold">
-                                ${completion === -1 ? 'Not Analyzed' : completion + '% Complete'}
-                            </span>
+                        <h2 id="series-detail-title" class="text-2xl font-bold text-plex-white">${escapeHtml(series.title)}</h2>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-plex-light mt-1">
+                            <span>${series.year || 'Unknown'}${series.endYear && series.endYear !== series.year && ['Ended', 'Canceled'].includes(series.seriesStatus) ? ' – ' + series.endYear : ''}</span>
+                            <span>Rating: ${escapeHtml(series.content_rating || 'Not Rated')}</span>
+                            <span>${escapeHtml(status)}</span>
+                            <span class="font-semibold ${completion === 100 ? 'text-emerald-400' : 'text-amber-400'}">${completion < 0 ? 'Not analyzed' : completion + '% Complete'}</span>
                         </div>
                     </div>
-                    <button data-action="close-modal" class="text-plex-light hover:text-white" title="Close window">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                        </div>
-                    </div>
+                    <button data-action="close-modal" class="text-plex-light hover:text-white text-2xl px-1" title="Close window" aria-label="Close window">×</button>
                 </div>
-                
                 <div class="space-y-4">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="bg-plex-darker rounded-lg p-3">
-                            <div class="text-xs text-plex-light mb-1">Seasons</div>
-                            <div class="text-xl font-bold text-plex-white">
-                                ${series.season_count || 0}${series.totalSeasons ? ' / ' + series.totalSeasons : ''}
-                            </div>
-                        </div>
-                        <div class="bg-plex-darker rounded-lg p-3">
-                            <div class="text-xs text-plex-light mb-1">Episodes</div>
-                            <div class="text-xl font-bold text-plex-white">
-                                ${series.episode_count || 0}${series.totalEpisodes ? ' / ' + series.totalEpisodes : ''}
-                            </div>
-                        </div>
-                        <div class="bg-plex-darker rounded-lg p-3">
-                            <div class="text-xs text-plex-light mb-1">Studio</div>
-                            <div class="text-sm font-semibold text-plex-white truncate">
-                                ${series.studio || 'Unknown'}
-                            </div>
-                        </div>
-                        <div class="bg-plex-darker rounded-lg p-3">
-                            <div class="text-xs text-plex-light mb-1">Genre</div>
-                            <div class="text-sm font-semibold text-plex-white truncate">
-                                ${series.tags_genre ? series.tags_genre.split('|').slice(0,2).join(', ') : 'Unknown'}
-                            </div>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-plex-light">
+                        <span>Matched sources</span>${links || (loading ? 'Checking…' : 'No direct match')}
+                        ${result?.matchedTitle && result.matchedTitle !== series.title ? `<span>${escapeHtml(result.matchedTitle)}</span>` : ''}
+                        ${series.analyzedAt ? `<span class="ml-auto text-xs">Checked ${new Date(series.analyzedAt).toLocaleString()}</span>` : ''}
                     </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        ${[['Seasons', series.season_count, series.totalSeasons], ['Episodes', series.episode_count, series.totalEpisodes],
+                            ['Studio', series.studio], ['Genre', series.tags_genre?.replaceAll('|', ', ')]].map(([label, value, total]) => `
+                            <div class="bg-black/25 rounded-lg p-3">
+                                <div class="text-xs text-plex-light mb-1">${label}</div>
+                                <div class="${total != null ? 'text-xl' : 'text-sm'} font-semibold">${escapeHtml(value ?? 'Unknown')}${total != null ? ' / ' + total : ''}</div>
+                            </div>`).join('')}
+                    </div>
+                    <div aria-live="polite">${loading ? '<p class="text-sm text-plex-light">Checking Plex episode numbers…</p>' :
+                        error ? `<p class="text-sm text-amber-300">Could not check episodes: ${escapeHtml(error)}</p>` : episodeCoverage(result)}</div>
                     
                     ${series.folders && series.folders.length > 0 ? `
                         <div class="bg-plex-darker rounded-lg p-4">
@@ -1630,48 +1645,31 @@
                     ` : ''}
                     
                     <div class="flex">
-                        <button data-action="analyze-series-modal" data-series-id="${series.id}"
-                                class="w-full py-3 px-4 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-lg font-semibold hover:from-primary-600 hover:to-primary-800 transition shadow-md" title="Analyze this series for missing episodes">
-                            Analyze Series
+                        <button data-action="analyze-series-modal" data-series-id="${series.id}" ${loading ? 'disabled' : ''}
+                                class="w-full py-3 px-4 btn-primary rounded-lg font-semibold disabled:opacity-50">
+                            ${loading ? 'Checking…' : 'Analyze Series'}
                         </button>
                     </div>
                 </div>
             </div>
         `;
-        
-        document.body.appendChild(modal);
-    };
+        if (focused) modal.querySelector('[data-action="close-modal"]').focus({ preventScroll: true });
+    }
 
     // Refresh series card after analysis
     window.refreshSeriesCard = function(seriesId) {
         const series = state.series.find(s => s.id === seriesId);
         if (!series) return;
         
-        // Re-render just this card
-        const cards = document.querySelectorAll('.series-card');
-        cards.forEach(card => {
-            if (parseInt(card.dataset.seriesId) === seriesId) {
-                // Preserve analysis div state if it exists
-                const oldAnalysisDiv = card.querySelector(`#analysis-${seriesId}`);
-                const wasAnalysisVisible = oldAnalysisDiv && !oldAnalysisDiv.classList.contains('hidden');
-                
-                const newCardHtml = createSeriesCard(series);
-                const temp = document.createElement('div');
-                temp.innerHTML = newCardHtml;
-                const newCard = temp.firstElementChild;
-                
-                // Restore analysis visibility state
-                if (wasAnalysisVisible) {
-                    const newAnalysisDiv = newCard.querySelector(`#analysis-${seriesId}`);
-                    if (newAnalysisDiv) {
-                        newAnalysisDiv.classList.remove('hidden');
-                        // Analysis view was already visible, keep it visible
-                    }
-                }
-                
-                card.parentNode.replaceChild(newCard, card);
-            }
-        });
+        // Keep any expanded analysis attached when the summary changes.
+        const card = document.querySelector(`.series-card[data-series-id="${seriesId}"]`);
+        if (card) {
+            const template = document.createElement('template');
+            template.innerHTML = createSeriesCard(series);
+            const analysis = card.querySelector(`#analysis-${seriesId}`);
+            if (analysis) template.content.querySelector(`#analysis-${seriesId}`)?.replaceWith(analysis);
+            card.replaceWith(template.content);
+        }
         
         // Recalculate stats
         calculateStats();
@@ -1679,9 +1677,6 @@
         // Save updated data to cache
         saveToCache();
     };
-    
-    // Batch analyze all series with stop functionality
-    let analyzeController = null;
     
     // Custom Re-analyze Modal
     function showReanalyzeModal() {
@@ -1894,7 +1889,7 @@
         if (forceReanalyze) {
             seriesToAnalyze = state.series;
         } else {
-            seriesToAnalyze = state.series.filter(s => !s.totalEpisodes);
+            seriesToAnalyze = state.series.filter(s => !s.episodeCheck);
         }
         
         if (seriesToAnalyze.length === 0 && !forceReanalyze) {
@@ -1956,62 +1951,41 @@
             if (currentText) currentText.textContent = seriesTitle ? `Analyzing: ${seriesTitle}` : '';
         }
         
-        // Process one at a time with minimal delays
-        // The rate limiter on the server side will handle API throttling
-        for (let i = 0; i < seriesToAnalyze.length; i++) {
-            // Check for stop request every iteration for quick response
-            if (state.stopAnalysis) {
-                showNotification('warning', 'Analysis stopped by user');
-                break;
-            }
-            
-            const series = seriesToAnalyze[i];
+        // Keep the batch sequential and let the server set the retry interval.
+        for (const series of seriesToAnalyze) {
+            if (state.stopAnalysis) break;
             
             try {
                 updateAnalysisProgress(completed, series.title);
                 // Create abort controller for individual analysis
                 state.analyzeAbortController = new AbortController();
-                await analyzeSeries(series.id, false, true, state.analyzeAbortController.signal); // Add signal
-                completed++;
-                updateAnalysisProgress(completed, '');
+                const result = await analyzeSeries(series.id, false, true, state.analyzeAbortController.signal);
+                if (result.summary.episodeCheck === 'unavailable') failed++;
             } catch (error) {
+                if (state.stopAnalysis) break;
                 console.error(`Failed to analyze ${series.title}:`, error);
                 failed++;
-                completed++;
-                updateAnalysisProgress(completed, '');
             }
+            updateAnalysisProgress(++completed, '');
             
             // Give browser time to breathe every 5 series
             // This allows UI updates and stop button to work
-            if (i % 5 === 4) {
+            if (completed % 5 === 0) {
                 await new Promise(resolve => setTimeout(resolve, 10));
             }
         }
         
-        // Hide progress and show results
-        setTimeout(() => {
-            if (progressContainer) {
-                progressContainer.classList.add('hidden');
-            }
-            
-            if (failed > 0) {
-                showNotification('warning', `Analysis complete: ${completed - failed} successful, ${failed} failed`);
-            } else {
-                showNotification('success', `Successfully analyzed ${completed} series!`);
-            }
-            
-            // Recalculate stats and re-render
-            calculateStats();
-            renderSeries();
-            
-            // Update statistics display
-            if (window.statisticsManager) {
-                window.statisticsManager.updateData(state.series);
-            }
-        }, 1000);
-        
+        // Finish before another batch can reuse the progress controls.
+        progressContainer?.classList.add('hidden');
         state.isAnalyzing = false;
         state.analyzeAbortController = null;
+        if (state.stopAnalysis) {
+            showNotification('warning', `Analysis stopped: ${completed} of ${total} processed, ${failed} failed`);
+        } else if (failed) {
+            showNotification('warning', `Analysis complete: ${completed - failed} successful, ${failed} failed or unavailable`);
+        } else {
+            showNotification('success', `Successfully analyzed ${completed} series!`);
+        }
         
         // Restore analyze button
         const analyzeBtnRestore = document.getElementById('analyze-all-btn');
@@ -2025,6 +1999,10 @@
             analyzeBtnRestore.classList.add('bg-warning', 'hover:bg-amber-600');
             analyzeBtnRestore.classList.remove('bg-red-600', 'hover:bg-red-700');
         }
+
+        calculateStats();
+        filterSeries();
+        window.statisticsManager?.updateData(state.series);
     };
     
     // Stop batch analysis
@@ -2037,96 +2015,8 @@
         // Stop feedback comes from the batch completion handler
     };
     
-    // Settings modal analyze all (existing)
-    window.analyzeAllSeries = async function() {
-        if (analyzeController) {
-            // Already running, stop it
-            stopAnalysis();
-            return;
-        }
-        
-        analyzeController = new AbortController();
-        const button = document.querySelector('[title="Analyze all series in library" onclick="window.analyzeAllSeries()"]');
-        if (button) {
-            button.textContent = 'Stop Analysis';
-            button.classList.remove('bg-primary-600');
-            button.classList.add('bg-red-600');
-        }
-        
-        // Don't show notification here, the progress container is enough
-        const progressContainer = document.getElementById('progress-container');
-        if (progressContainer) {
-            progressContainer.classList.remove('hidden');
-        }
-        
-        let completed = 0;
-        let errors = 0;
-        const seriesToAnalyze = state.series.filter(s => !s.totalEpisodes);
-        const total = seriesToAnalyze.length;
-        
-        if (total === 0) {
-            showNotification('info', 'All series already analyzed!');
-            stopAnalysis();
-            return;
-        }
-        
-        // Process in batches of 3 to avoid overwhelming the server
-        const batchSize = 3;
-        for (let i = 0; i < seriesToAnalyze.length; i += batchSize) {
-            if (!analyzeController) break; // Stopped
-            
-            const batch = seriesToAnalyze.slice(i, Math.min(i + batchSize, seriesToAnalyze.length));
-            const promises = batch.map(series => 
-                analyzeSeries(series.id, false, true).catch(error => {  // false = don't show results, true = silent
-                    console.error(`Failed to analyze ${series.title}:`, error);
-                    errors++;
-                    return null;
-                })
-            );
-            
-            await Promise.all(promises);
-            completed += batch.length;
-            
-            updateProgressBar((completed / total) * 100);
-            if (progressContainer) {
-                progressContainer.querySelector('span').textContent = 
-                    `Analyzing: ${completed} of ${total} series${errors > 0 ? ` (${errors} errors)` : ''}`;
-            }
-            
-            // Small delay between batches
-            if (i + batchSize < seriesToAnalyze.length) {
-                await new Promise(resolve => setTimeout(resolve, 500));
-            }
-        }
-        
-        if (analyzeController) {
-            renderSeries();
-            calculateStats();
-            
-            // Update statistics display
-            if (window.statisticsManager) {
-                window.statisticsManager.updateData(state.series);
-            }
-            
-            showNotification('success', `Analysis complete! ${completed - errors} successful, ${errors} failed`);
-        }
-        
-        stopAnalysis();
-    };
-    
-    function stopAnalysis() {
-        analyzeController = null;
-        const button = document.querySelector('[onclick="analyzeAllSeries()"]');
-        if (button) {
-            button.textContent = 'Analyze All Series';
-            button.classList.remove('bg-red-600');
-            button.classList.add('bg-primary-600');
-        }
-        const progressContainer = document.getElementById('progress-container');
-        if (progressContainer) {
-            setTimeout(() => progressContainer.classList.add('hidden'), 1000);
-        }
-    }
+    // Settings and toolbar share the same progress, cancellation and retry handling.
+    window.analyzeAllSeries = () => analyzeAllSeriesMain(true);
     
     // API Settings Modal
     window.openApiSettings = async function() {

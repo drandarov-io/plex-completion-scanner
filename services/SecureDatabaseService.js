@@ -160,6 +160,16 @@ class SecureDatabaseService {
         });
     }
 
+    // Read episode identities without copying the entire database per analysis.
+    async getEpisodeNumbers(dbPath, seriesId) {
+        return this.executeQuery(dbPath, `
+            SELECT s."index" AS season, e."index" AS number
+            FROM metadata_items s
+            JOIN metadata_items e ON e.parent_id = s.id AND e.metadata_type = 4
+            WHERE s.parent_id = ? AND s.metadata_type = 3
+        `, [seriesId]);
+    }
+
     /**
      * Load Plex series with secure parameterized queries
      */

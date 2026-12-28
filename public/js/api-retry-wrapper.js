@@ -9,7 +9,6 @@ class ApiRetryWrapper {
         // Wrap common API functions with retry logic
         this.wrapAnalyzeSeries();
         this.wrapDatabaseOperations();
-        this.wrapBatchOperations();
     }
 
     wrapAnalyzeSeries() {
@@ -18,7 +17,7 @@ class ApiRetryWrapper {
             window._originalAnalyzeSeries = window.analyzeSeries;
         }
 
-        window.analyzeSeries = async (seriesId, showResults = true, silent = false) => {
+        window.analyzeSeries = async (seriesId, showResults = true, silent = false, signal, details = false, refresh = false) => {
             const analysisDiv = document.getElementById(`analysis-${seriesId}`);
             const series = window.state?.series?.find(s => s.id === seriesId);
             
@@ -49,7 +48,9 @@ class ApiRetryWrapper {
                         const response = await fetch('/api/analyze-series', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ series, silent: silent || false })
+                            body: JSON.stringify({ series, silent, details, refresh }),
+                            signal,
+                            noRetry: true
                         });
 
                         if (!response.ok) {
@@ -66,6 +67,7 @@ class ApiRetryWrapper {
                         url: '/api/analyze-series',
                         method: 'POST',
                         seriesId,
+                        signal,
                         seriesTitle: series.title
                     }
                 );
@@ -75,36 +77,9 @@ class ApiRetryWrapper {
                     throw new Error(result.error);
                 }
 
-                // Update series data
-                if (window.state && window.state.series) {
-                    const seriesIndex = window.state.series.findIndex(s => s.id === seriesId);
-                    if (seriesIndex !== -1) {
-                        // Update with proper field names including seasons data
-                        window.state.series[seriesIndex] = { 
-                            ...window.state.series[seriesIndex],
-                            totalSeasons: result.totalSeasons,
-                            totalEpisodes: result.totalEpisodes,
-                            completionPercentage: result.completionPercentage,
-                            seriesStatus: result.status,
-                            endYear: result.lastAired ? new Date(result.lastAired).getFullYear() : null,
-                            seasons: result.seasons || [],
-                            missingEpisodes: result.missingEpisodes || [],
-                            thumb: result.thumb,
-                            art: result.art
-                        };
-                        
-                        // Update cache
-                        localStorage.setItem('seriesCompleteCache', JSON.stringify({
-                            series: window.state.series,
-                            timestamp: Date.now()
-                        }));
-                        
-                        // Refresh the series card UI
-                        if (typeof window.refreshSeriesCard === 'function') {
-                            window.refreshSeriesCard(seriesId);
-                        }
-                    }
-                }
+                // Preserve Plex metadata and the references held by filtered views.
+                Object.assign(series, result.summary);
+                window.refreshSeriesCard(seriesId);
 
                 // Update UI with results
                 if (showResults && analysisDiv) {
@@ -287,156 +262,7 @@ class ApiRetryWrapper {
         };
     }
 
-    wrapBatchOperations() {
-        // Store original function
-        if (typeof window.analyzeAllSeries === 'function') {
-            window._originalAnalyzeAllSeries = window.analyzeAllSeries;
-        }
 
-        window.analyzeAllSeries = async () => {
-            if (!window.state?.series?.length) {
-                if (window.wsClient) {
-                    window.wsClient.showNotification(
-                        'No Series Found',
-                        'Please load your Plex database first',
-                        'warning'
-                    );
-                }
-                return;
-            }
-
-            const seriesCount = window.state.series.length;
-            let completed = 0;
-            let failed = 0;
-            let progressNotificationId = null;
-
-            // Create or update progress notification
-            const updateProgress = () => {
-                const progress = Math.round(((completed + failed) / seriesCount) * 100);
-                const message = `${completed + failed}/${seriesCount} series processed (${failed > 0 ? failed + ' failed' : 'no failures'})`;
-                
-                if (window.wsClient && window.wsClient.updateNotification) {
-                    // Update existing notification if supported
-                    if (progressNotificationId) {
-                        window.wsClient.updateNotification(progressNotificationId, {
-                            title: 'Analyzing Series',
-                            message: message,
-                            progress: progress
-                        });
-                    } else {
-                        progressNotificationId = window.wsClient.showNotification(
-                            'Analyzing Series',
-                            message,
-                            'info',
-                            { duration: 0, sound: false, persistent: true }
-                        );
-                    }
-                } else {
-                    // Fallback: Update UI directly without notifications
-                    console.log(`Analysis Progress: ${message}`);
-                }
-            };
-
-            try {
-                // Show initial notification
-                updateProgress();
-                
-                // Process series with smart retry and concurrency control
-                const batchSize = 3; // Limit concurrent requests
-                const batches = [];
-                
-                for (let i = 0; i < window.state.series.length; i += batchSize) {
-                    batches.push(window.state.series.slice(i, i + batchSize));
-                }
-
-                for (const batch of batches) {
-                    const batchPromises = batch.map(async (series) => {
-                        try {
-                            await this.retryManager.retryApiCall(
-                                () => this.analyzeSingleSeries(series),
-                                {
-                                    url: '/api/analyze-series',
-                                    method: 'POST',
-                                    seriesId: series.id,
-                                    seriesTitle: series.title
-                                }
-                            );
-                            completed++;
-                        } catch (error) {
-                            console.error(`[ApiRetryWrapper] Failed to analyze ${series.title}:`, error);
-                            failed++;
-                        }
-                        
-                        // Update progress every 5 series or at end
-                        if ((completed + failed) % 5 === 0 || (completed + failed) === seriesCount) {
-                            updateProgress();
-                        }
-                    });
-
-                    await Promise.allSettled(batchPromises);
-                }
-                
-                // Close progress notification if it exists
-                if (progressNotificationId && window.wsClient && window.wsClient.closeNotification) {
-                    window.wsClient.closeNotification(progressNotificationId);
-                }
-
-                // Final notification
-                if (window.wsClient) {
-                    const type = failed === 0 ? 'success' : failed < seriesCount / 2 ? 'warning' : 'error';
-                    window.wsClient.showNotification(
-                        'Batch Analysis Complete',
-                        `${completed} succeeded, ${failed} failed out of ${seriesCount} total`,
-                        type,
-                        { duration: 8000, sound: true }
-                    );
-                }
-
-            } catch (error) {
-                console.error('[ApiRetryWrapper] Batch analysis failed:', error);
-                if (window.wsClient) {
-                    window.wsClient.showNotification(
-                        'Batch Analysis Failed',
-                        error.message,
-                        'error',
-                        { duration: 8000, sound: true }
-                    );
-                }
-                throw error;
-            }
-        };
-    }
-
-    async analyzeSingleSeries(series) {
-        const response = await fetch('/api/analyze-series', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ series, silent: true }) // Add silent flag for batch analysis
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            const error = new Error(errorData.error || `HTTP ${response.status}`);
-            error.status = response.status;
-            throw error;
-        }
-
-        const result = await response.json();
-        
-        if (result.error) {
-            throw new Error(result.error);
-        }
-
-        // Update series in state
-        if (window.state && window.state.series) {
-            const index = window.state.series.findIndex(s => s.id === series.id);
-            if (index !== -1) {
-                window.state.series[index] = { ...window.state.series[index], ...result.series };
-            }
-        }
-
-        return result;
-    }
 
     displayAnalysisResults(analysisDiv, result, seriesId) {
         const { series } = result;

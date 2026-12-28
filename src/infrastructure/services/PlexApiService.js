@@ -96,6 +96,15 @@ class PlexApiService {
     return metadata.map(show => this._mapShowToSeries(show));
   }
 
+  // Read episode numbers, including season zero, in one request per show.
+  async getEpisodeNumbers(ratingKey) {
+    const client = await this._getClient();
+    const response = await client.get(`/library/metadata/${ratingKey}/allLeaves`);
+    const { Metadata = [], totalSize } = response.data.MediaContainer;
+    if (totalSize > Metadata.length) throw new Error('Incomplete Plex episode list');
+    return Metadata.map(ep => ({ season: ep.parentIndex, number: ep.index }));
+  }
+
   /**
    * Get seasons for a series by its rating key
    * @param {string|number} ratingKey - Series rating key

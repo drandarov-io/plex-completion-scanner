@@ -117,18 +117,26 @@ class RetryManager {
                 
                 // Check if error is retryable
                 if (!this.isRetryableError(error, config) || attempt > config.maxRetries) {
-                    this.onOperationFailure(operationId, error, attempt);
                     break;
                 }
                 
                 // Calculate delay with exponential backoff and jitter
-                const delay = this.calculateDelay(attempt, config);
+                const retryAfter = error.status === 429 && Number(error.response?.headers.get('Retry-After'));
+                const delay = retryAfter > 0 ? retryAfter * 1000 : this.calculateDelay(attempt, config);
+                const progress = document.getElementById('current-series');
+                if (retryAfter && progress && context.seriesTitle) {
+                    progress.textContent = `Rate limited · Resuming ${context.seriesTitle} in ${retryAfter}s`;
+                }
                 
                 // Update retry UI
                 this.updateRetryUI(operationId, attempt, config.maxRetries, delay);
                 
                 // Wait before retry
-                await this.delay(delay);
+                await this.delay(delay, context.signal);
+                if (context.signal?.aborted) {
+                    this.activeRetries.delete(operationId);
+                    throw context.signal.reason;
+                }
             }
         }
         
@@ -198,7 +206,7 @@ class RetryManager {
     generateOperationId(context) {
         if (context.url) {
             const url = new URL(context.url, window.location.origin);
-            return `${context.method || 'GET'}_${url.pathname}`;
+            return `${context.method || 'GET'}_${url.pathname}${context.seriesId ? '_' + context.seriesId : ''}`;
         }
         return `operation_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     }
@@ -395,8 +403,14 @@ class RetryManager {
     }
 
     // Utility methods
-    delay(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+    delay(ms, signal) {
+        return new Promise(resolve => {
+            const timer = setTimeout(resolve, ms);
+            signal?.addEventListener('abort', () => {
+                clearTimeout(timer);
+                resolve();
+            }, { once: true });
+        });
     }
 
     createRetryIndicator(operationId, container) {
