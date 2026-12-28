@@ -11,22 +11,22 @@ class ExportManager {
     createExportModal() {
         const modal = document.createElement('div');
         modal.id = 'export-modal';
-        modal.className = 'hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+        modal.className = 'hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.innerHTML = `
             <div class="glass-effect rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col animate-slide-up">
                 <!-- Header -->
-                <div class="flex items-center justify-between p-5 pb-4 border-b border-white/[0.06]">
+                <div class="flex items-center justify-between p-5 pb-4 border-b border-white/6">
                     <h2 class="text-lg font-semibold flex items-center gap-2">
-                        <div class="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center">
+                        <div class="w-8 h-8 rounded-lg bg-white/6 border border-white/8 flex items-center justify-center">
                             <svg class="w-4 h-4 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
                         Export Data
                     </h2>
-                    <button data-action="close-export-manager" class="p-1.5 rounded-lg text-surface-500 hover:text-white hover:bg-white/[0.06] transition-all" aria-label="Close export">
+                    <button data-action="close-export-manager" class="p-1.5 rounded-lg text-surface-500 hover:text-white hover:bg-white/6 transition-all" aria-label="Close export">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -38,7 +38,7 @@ class ExportManager {
                     <!-- Export Options -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
                         <!-- CSV Export -->
-                        <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
+                        <div class="rounded-xl bg-white/3 border border-white/6 p-4">
                             <div class="flex items-center gap-3 mb-3">
                                 <div class="text-surface-300 shrink-0">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -52,11 +52,11 @@ class ExportManager {
                             </div>
                             <div class="space-y-2">
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="csv-include-missing" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="csv-include-missing" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Include missing episodes
                                 </label>
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="csv-include-stats" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="csv-include-stats" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Include completion stats
                                 </label>
                                 <button data-action="export-csv"
@@ -67,7 +67,7 @@ class ExportManager {
                         </div>
 
                         <!-- JSON Export -->
-                        <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
+                        <div class="rounded-xl bg-white/3 border border-white/6 p-4">
                             <div class="flex items-center gap-3 mb-3">
                                 <div class="text-surface-300 shrink-0">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,11 +81,11 @@ class ExportManager {
                             </div>
                             <div class="space-y-2">
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="json-pretty-print" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="json-pretty-print" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Pretty print (formatted)
                                 </label>
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="json-include-metadata" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="json-include-metadata" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Include export metadata
                                 </label>
                                 <button data-action="export-json"
@@ -96,7 +96,7 @@ class ExportManager {
                         </div>
 
                         <!-- HTML Report -->
-                        <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
+                        <div class="rounded-xl bg-white/3 border border-white/6 p-4">
                             <div class="flex items-center gap-3 mb-3">
                                 <div class="text-surface-300 shrink-0">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -110,11 +110,11 @@ class ExportManager {
                             </div>
                             <div class="space-y-2">
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="html-include-charts" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="html-include-charts" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Include interactive charts
                                 </label>
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="html-dark-theme" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="html-dark-theme" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Dark theme
                                 </label>
                                 <button data-action="export-html"
@@ -125,7 +125,7 @@ class ExportManager {
                         </div>
 
                         <!-- Markdown Export -->
-                        <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
+                        <div class="rounded-xl bg-white/3 border border-white/6 p-4">
                             <div class="flex items-center gap-3 mb-3">
                                 <div class="text-surface-300 shrink-0">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,11 +139,11 @@ class ExportManager {
                             </div>
                             <div class="space-y-2">
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="md-include-toc" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="md-include-toc" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     Include table of contents
                                 </label>
                                 <label class="flex items-center gap-2 text-xs text-surface-400 cursor-pointer">
-                                    <input type="checkbox" id="md-github-flavored" checked class="rounded text-primary-500 w-3.5 h-3.5">
+                                    <input type="checkbox" id="md-github-flavored" checked class="rounded-sm text-primary-500 w-3.5 h-3.5">
                                     GitHub Flavored Markdown
                                 </label>
                                 <button data-action="export-markdown"
@@ -155,7 +155,7 @@ class ExportManager {
                     </div>
 
                     <!-- Export Preview -->
-                    <div class="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4">
+                    <div class="rounded-xl bg-white/2 border border-white/4 p-4">
                         <h3 class="text-xs font-medium text-surface-400 mb-2">Preview</h3>
                         <div id="export-preview" class="bg-black/30 rounded-lg p-3 min-h-16 max-h-48 overflow-y-auto">
                             <div class="text-xs text-surface-500">Select an export format to see a preview...</div>
@@ -164,14 +164,14 @@ class ExportManager {
                 </div>
 
                 <!-- Footer -->
-                <div class="p-5 pt-4 border-t border-white/[0.06]">
+                <div class="p-5 pt-4 border-t border-white/6">
                     <div class="flex justify-between items-center">
                         <div class="text-xs text-surface-500" id="export-info">
                             Ready to export <span id="export-count" class="text-white font-medium">0</span> series
                         </div>
                         <div class="flex gap-2">
                             <button data-action="close-export-manager"
-                                class="px-4 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] text-surface-300 text-sm font-medium hover:bg-white/[0.06] transition-all">
+                                class="px-4 py-2 rounded-xl bg-white/3 border border-white/6 text-surface-300 text-sm font-medium hover:bg-white/6 transition-all">
                                 Close
                             </button>
                             <button data-action="export-all"

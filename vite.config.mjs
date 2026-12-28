@@ -1,13 +1,12 @@
 import { defineConfig } from 'vite';
-import tailwindcss from 'tailwindcss';
+import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'node:path';
 import { documentation, sitePages } from './docs/pages.mjs';
 
 export default defineConfig(({ mode }) => ({
     root: 'web',
     base: './',
-    plugins: [documentation(mode === 'docs')],
-    css: { postcss: { plugins: [tailwindcss('./tailwind.config.js')] } },
+    plugins: [tailwindcss(), documentation(mode === 'docs')],
     server: {
         fs: {
             allow: [resolve('web'), resolve('node_modules'), resolve('docs')],

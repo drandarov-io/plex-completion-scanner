@@ -138,7 +138,7 @@ function updateAPIStats(data) {
 
     for (const [api, stats] of Object.entries(data.report.apis)) {
         container.innerHTML += `
-            <div class="flex justify-between items-center p-3 bg-gray-700 rounded">
+            <div class="flex justify-between items-center p-3 bg-gray-700 rounded-sm">
                 <span class="font-medium">${api.toUpperCase()}</span>
                 <div class="text-sm text-gray-400">
                     <span>${stats.calls} calls</span>
@@ -173,7 +173,7 @@ function updateErrorStats(data) {
         container.innerHTML += '<h3 class="font-medium mb-2">Top Error Types:</h3>';
         data.report.errors.topErrors.forEach(error => {
             container.innerHTML += `
-                <div class="flex justify-between items-center p-2 bg-gray-700 rounded">
+                <div class="flex justify-between items-center p-2 bg-gray-700 rounded-sm">
                     <span class="text-sm">${error.type}</span>
                     <span class="text-sm font-medium">${error.count}</span>
                 </div>

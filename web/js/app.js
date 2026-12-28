@@ -772,7 +772,7 @@
         return `
             <div class="series-card glass-effect rounded-xl p-4 md:p-5" data-series-id="${series.id}">
                 <div class="flex items-start justify-between gap-2 mb-3">
-                    <h3 class="text-lg leading-6 font-semibold text-plex-white line-clamp-2 break-words min-w-0">${escapeHtml(series.title)}</h3>
+                    <h3 class="text-lg leading-6 font-semibold text-plex-white line-clamp-2 wrap-break-word min-w-0">${escapeHtml(series.title)}</h3>
                     <div class="status-icon shrink-0 ${statusClass}">
                         ${statusIcon}
                     </div>
@@ -990,15 +990,15 @@
                     <span class="text-plex-white">${analysis.totalEpisodes || 0}</span>
                 </div>
                 ${analysis.completionPercentage == null ? `<p class="text-amber-300">${analysis.summary.unmatchedCount ? 'Review episode numbering' : 'Completion unknown'}</p>` : missingCount > 0 ? `
-                    <div class="mt-2 p-2 bg-red-900 bg-opacity-20 rounded-lg">
+                    <div class="mt-2 p-2 bg-red-900/20 rounded-lg">
                         <p class="text-red-400 font-semibold">Missing ${missingCount} episodes</p>
                     </div>
                 ` : `
-                    <div class="mt-2 p-2 bg-green-900 bg-opacity-20 rounded-lg">
+                    <div class="mt-2 p-2 bg-green-900/20 rounded-lg">
                         <p class="text-green-400 font-semibold">Series Complete!</p>
                     </div>
                 `}
-                <button data-action="close-analysis" data-series-id="${seriesId}" class="w-full mt-2 py-2 px-3 bg-plex-gray text-plex-white rounded-lg text-sm hover:bg-opacity-70 transition">
+                <button data-action="close-analysis" data-series-id="${seriesId}" class="w-full mt-2 py-2 px-3 bg-plex-gray text-plex-white rounded-lg text-sm hover:bg-plex-gray/70 transition">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -1426,7 +1426,7 @@
                             ['Studio', series.studio], ['Genre', series.tags_genre?.split(/\s*[,|]\s*/).join(', ')]].map(([label, value, total]) => `
                             <div class="bg-black/25 rounded-lg p-3">
                                 <div class="text-xs text-plex-light mb-1">${label}</div>
-                                <div class="${total != null ? 'text-xl' : 'text-sm'} font-semibold break-words">${escapeHtml(value ?? 'Unknown')}${total != null ? ' / ' + total : ''}</div>
+                                <div class="${total != null ? 'text-xl' : 'text-sm'} font-semibold wrap-break-word">${escapeHtml(value ?? 'Unknown')}${total != null ? ' / ' + total : ''}</div>
                             </div>`).join('')}
                     </div>
                     <div aria-live="polite">${loading ? '<p class="text-sm text-plex-light">Checking Plex episode numbers…</p>' :
@@ -1498,7 +1498,7 @@
                                             ${season.episodes && season.episodes.length > 0 ? `
                                                 <div class="space-y-1">
                                                     ${season.episodes.map(ep => `
-                                                        <div class="flex items-center justify-between py-1 px-2 rounded hover:bg-plex-gray/20">
+                                                        <div class="flex items-center justify-between py-1 px-2 rounded-sm hover:bg-plex-gray/20">
                                                             <div class="flex items-center space-x-2">
                                                                 ${ep.available ? 
                                                                     '<svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' :
@@ -1561,11 +1561,11 @@
     // Custom Re-analyze Modal
     function showReanalyzeModal() {
         const modal = document.createElement('div');
-        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] animate-fade-in';
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-60 animate-fade-in';
         modal.innerHTML = `
             <div class="glass-effect rounded-xl p-8 max-w-md mx-4 transform transition-all animate-slide-up">
                 <div class="flex items-center justify-center mb-6">
-                    <div class="w-16 h-16 bg-primary-600 bg-opacity-20 rounded-full flex items-center justify-center">
+                    <div class="w-16 h-16 bg-primary-600/20 rounded-full flex items-center justify-center">
                         <svg class="w-10 h-10 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
@@ -1582,25 +1582,25 @@
                     <h3 class="text-sm font-semibold text-primary-500 mb-3">Re-analysis will:</h3>
                     <ul class="space-y-2 text-sm text-plex-light">
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Update all metadata from APIs</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Check for new episodes</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Fetch series cover images</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Refresh completion status</span>
@@ -1609,7 +1609,7 @@
                 </div>
                 
                 <div class="bg-plex-darker rounded-lg p-3 mb-6 flex items-center">
-                    <svg class="w-5 h-5 text-yellow-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 text-yellow-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <p class="text-xs text-plex-light">
@@ -1683,7 +1683,7 @@
     // Helper function to create modal with proper event handling
     window.createModal = function(content, onMount = null) {
         const modal = document.createElement('div');
-        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-60 p-4';
         modal.innerHTML = content;
         
         document.body.appendChild(modal);
@@ -1904,7 +1904,7 @@
             const dbData = await dbResponse.json();
             
             const modal = document.createElement('div');
-            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
+            modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-60 p-4';
             modal.innerHTML = `
                 <div class="glass-effect rounded-xl p-6 w-full max-w-2xl max-h-[85vh] overflow-y-auto">
                     <div class="flex items-center justify-between mb-6">
@@ -1935,7 +1935,7 @@
                             ${dbData.foundPaths?.length > 0 ? `
                                 <div class="text-sm text-plex-light">
                                     <strong>Current Path:</strong><br>
-                                    <code class="bg-plex-gray px-2 py-1 rounded text-primary-500 break-all">
+                                    <code class="bg-plex-gray px-2 py-1 rounded-sm text-primary-500 break-all">
                                         ${dbData.foundPaths[0]}
                                     </code>
                                 </div>
@@ -1961,7 +1961,7 @@
                                        id="custom-db-path" 
                                        placeholder="z.B. /mnt/c/Users/USERNAME/AppData/Local/Plex Media Server/..."
                                        value="${dbData.currentConfig?.customPath || ''}"
-                                       class="w-full px-3 py-2 bg-plex-dark text-white rounded border border-plex-gray focus:border-primary-500 focus:outline-none text-sm">
+                                       class="w-full px-3 py-2 bg-plex-dark text-white rounded-sm border border-plex-gray focus:border-primary-500 focus:outline-hidden text-sm">
                                 <button id="browse-db-path-btn" 
                                         class="absolute right-2 top-1/2 transform -translate-y-1/2 text-plex-light hover:text-primary-500">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1998,7 +1998,7 @@
                                         <div class="flex items-center ml-3">
                                             <span class="status-indicator ${dbData.foundPaths?.includes(path) ? 'bg-green-500' : 'bg-red-500'} w-2 h-2 rounded-full"></span>
                                             ${dbData.foundPaths?.includes(path) ? 
-                                                '<button class="btn-primary ml-2 px-2 py-1 rounded text-xs use-path-btn" data-path="' + path + '">Use</button>' :
+                                                '<button class="btn-primary ml-2 px-2 py-1 rounded-sm text-xs use-path-btn" data-path="' + path + '">Use</button>' :
                                                 '<span class="ml-2 text-xs text-red-400">Not Found</span>'
                                             }
                                         </div>
@@ -2137,11 +2137,11 @@
     // Custom Cleanup Database Modal
     window.showCleanupDatabaseModal = function() {
         const modal = document.createElement('div');
-        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] animate-fade-in';
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-60 animate-fade-in';
         modal.innerHTML = `
             <div class="glass-effect rounded-xl p-8 max-w-md mx-4 transform transition-all animate-slide-up">
                 <div class="flex items-center justify-center mb-6">
-                    <div class="w-16 h-16 bg-warning bg-opacity-20 rounded-full flex items-center justify-center">
+                    <div class="w-16 h-16 bg-warning/20 rounded-full flex items-center justify-center">
                         <svg class="w-10 h-10 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10a2 2 0 002 2h12a2 2 0 002-2V7m-1-3h-3.5l-1-1h-5l-1 1H5m14 0v-.5A1.5 1.5 0 0017.5 2h-11A1.5 1.5 0 005 3.5V4"/>
                         </svg>
@@ -2158,25 +2158,25 @@
                     <h3 class="text-sm font-semibold text-amber-400 mb-3">This will:</h3>
                     <ul class="space-y-2 text-sm text-plex-light">
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Clear all API response caches</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Remove cached analysis results</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Delete temporary database copies</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-green-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <span>Clear browser localStorage</span>
@@ -2184,8 +2184,8 @@
                     </ul>
                 </div>
                 
-                <div class="bg-green-900 bg-opacity-20 border border-green-600 rounded-lg p-3 mb-6 flex items-start">
-                    <svg class="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-green-900/20 border border-green-600 rounded-lg p-3 mb-6 flex items-start">
+                    <svg class="w-5 h-5 text-green-500 mr-2 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <p class="text-xs text-plex-light">
@@ -2195,7 +2195,7 @@
                 </div>
                 
                 <div class="bg-plex-darker rounded-lg p-3 mb-6 flex items-center">
-                    <svg class="w-5 h-5 text-blue-400 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 text-blue-400 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <p class="text-xs text-plex-light">
@@ -2205,7 +2205,7 @@
                 
                 <div class="flex space-x-3">
                     <button id="confirm-cleanup-btn" 
-                            class="flex-1 py-3 px-4 bg-gradient-to-r from-warning to-amber-600 text-white rounded-lg font-semibold hover:bg-opacity-90 transition flex items-center justify-center">
+                            class="flex-1 py-3 px-4 bg-linear-to-r from-warning to-amber-600 text-white rounded-lg font-semibold transition flex items-center justify-center">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10a2 2 0 002 2h12a2 2 0 002-2V7m-1-3h-3.5l-1-1h-5l-1 1H5m14 0v-.5A1.5 1.5 0 0017.5 2h-11A1.5 1.5 0 005 3.5V4"/>
                         </svg>
@@ -2302,11 +2302,11 @@
         // Custom Clear Cache Modal
     window.showClearCacheModal = function() {
         const modal = document.createElement('div');
-        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] animate-fade-in';
+        modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-60 animate-fade-in';
         modal.innerHTML = `
             <div class="glass-effect rounded-xl p-8 max-w-md mx-4 transform transition-all animate-slide-up">
                 <div class="flex items-center justify-center mb-6">
-                    <div class="w-16 h-16 bg-red-600 bg-opacity-20 rounded-full flex items-center justify-center">
+                    <div class="w-16 h-16 bg-red-600/20 rounded-full flex items-center justify-center">
                         <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                         </svg>
@@ -2323,25 +2323,25 @@
                     <h3 class="text-sm font-semibold text-red-400 mb-3">This will remove:</h3>
                     <ul class="space-y-2 text-sm text-plex-light">
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                             <span>Series cache (you'll need to scan again)</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                             <span>Analysis results</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                             <span>Statistics data</span>
                         </li>
                         <li class="flex items-start">
-                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-red-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
                             <span>API response cache</span>
@@ -2349,8 +2349,8 @@
                     </ul>
                 </div>
                 
-                <div class="bg-yellow-900 bg-opacity-20 border border-yellow-600 rounded-lg p-3 mb-6 flex items-start">
-                    <svg class="w-5 h-5 text-yellow-500 mr-2 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="bg-yellow-900/20 border border-yellow-600 rounded-lg p-3 mb-6 flex items-start">
+                    <svg class="w-5 h-5 text-yellow-500 mr-2 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                     <p class="text-xs text-plex-light">
@@ -2361,7 +2361,7 @@
                 
                 <div class="flex space-x-3">
                     <button id="confirm-clear-cache-btn" 
-                            class="flex-1 py-3 px-4 bg-red-600 text-white rounded-lg font-semibold hover:bg-opacity-90 transition flex items-center justify-center">
+                            class="flex-1 py-3 px-4 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-600/90 transition flex items-center justify-center">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                         </svg>

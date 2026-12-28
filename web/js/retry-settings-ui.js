@@ -48,7 +48,7 @@ class RetrySettingsUI {
     createSettingsPanel() {
         const panel = document.createElement('div');
         panel.id = 'retry-settings-panel';
-        panel.className = 'hidden fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4';
+        panel.className = 'hidden fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4';
         panel.innerHTML = `
             <div class="glass-effect rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
                 <!-- Header -->
@@ -167,31 +167,31 @@ class RetrySettingsUI {
                     <div>
                         <label class="block text-sm font-medium text-plex-light mb-2">Max Retries</label>
                         <input type="number" id="${type}-maxRetries" min="0" max="10" 
-                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-plex-light mb-2">Initial Delay (ms)</label>
                         <input type="number" id="${type}-initialDelay" min="100" max="10000" step="100"
-                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-plex-light mb-2">Max Delay (ms)</label>
                         <input type="number" id="${type}-maxDelay" min="1000" max="60000" step="1000"
-                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-plex-light mb-2">Backoff Multiplier</label>
                         <input type="number" id="${type}-backoffMultiplier" min="1" max="5" step="0.1"
-                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-plex-light mb-2">Timeout (ms)</label>
                         <input type="number" id="${type}-timeoutMs" min="5000" max="120000" step="5000"
-                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            class="w-full bg-plex-dark text-plex-white px-3 py-2 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500">
                     </div>
                     <div>
                         <label class="flex items-center space-x-2 text-sm text-plex-light">
-                            <input type="checkbox" id="${type}-jitter" class="rounded text-primary-500">
+                            <input type="checkbox" id="${type}-jitter" class="rounded-sm text-primary-500">
                             <span>Enable Jitter</span>
                         </label>
                         <div class="text-xs text-plex-gray mt-1">Adds randomness to prevent thundering herd</div>
@@ -318,7 +318,7 @@ class RetrySettingsUI {
             activeRetriesList.innerHTML = '<div class="text-sm text-plex-light">No active retries</div>';
         } else {
             activeRetriesList.innerHTML = Array.from(activeRetries.entries()).map(([id, retry]) => `
-                <div class="bg-plex-dark rounded p-3 flex justify-between items-center">
+                <div class="bg-plex-dark rounded-sm p-3 flex justify-between items-center">
                     <div>
                         <div class="text-sm font-semibold text-plex-white">${id}</div>
                         <div class="text-xs text-plex-light">Attempt ${retry.currentAttempt}/${retry.maxRetries}</div>
@@ -340,13 +340,13 @@ class RetrySettingsUI {
             circuitBreakersList.innerHTML = '<div class="text-sm text-plex-light">All circuits closed</div>';
         } else {
             circuitBreakersList.innerHTML = openCircuits.map(([id, breaker]) => `
-                <div class="bg-red-900/20 border border-red-500/30 rounded p-3 flex justify-between items-center">
+                <div class="bg-red-900/20 border border-red-500/30 rounded-sm p-3 flex justify-between items-center">
                     <div>
                         <div class="text-sm font-semibold text-red-400">${id}</div>
                         <div class="text-xs text-red-300">${breaker.consecutiveFailures} consecutive failures</div>
                     </div>
                     <button data-action="force-retry" data-retry-id="${id}" 
-                        class="text-xs bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">
+                        class="text-xs bg-red-600 text-white px-2 py-1 rounded-sm hover:bg-red-700">
                         Reset
                     </button>
                 </div>
@@ -361,7 +361,7 @@ class RetrySettingsUI {
             statsList.innerHTML = '<div class="col-span-full text-sm text-plex-light">No statistics available</div>';
         } else {
             statsList.innerHTML = Array.from(stats.entries()).map(([id, stat]) => `
-                <div class="bg-plex-dark rounded p-3">
+                <div class="bg-plex-dark rounded-sm p-3">
                     <div class="text-sm font-semibold text-plex-white truncate">${id}</div>
                     <div class="text-xs text-plex-light mt-2 space-y-1">
                         <div>Success: ${stat.successCount}</div>

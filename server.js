@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const development = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
 process.env.NODE_ENV = development ? 'development' : 'production';
 const express = require('express');
@@ -28,7 +28,8 @@ const {
     validateDatabasePath,
     validateSeriesAnalysis,
     validateSaveAnalysis,
-    sanitizeStrings
+    sanitizeStrings,
+    parseQuery
 } = require('./src/presentation/middleware/validators');
 
 // Import Clean Architecture components
@@ -140,7 +141,8 @@ app.use(express.json({
     }
 }));
 
-// Input sanitization middleware
+// Input sanitization middleware; query strings are sanitized while Express parses them
+app.set('query parser', parseQuery);
 app.use(sanitizeStrings);
 
 // Cache for API requests

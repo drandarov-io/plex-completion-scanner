@@ -238,11 +238,11 @@ class WebSocketClient {
         if (!document.getElementById('websocket-status')) {
             const indicator = document.createElement('div');
             indicator.id = 'websocket-status';
-            indicator.className = 'fixed bottom-4 right-4 flex items-center space-x-2 bg-plex-dark rounded-lg px-3 py-2 shadow-lg z-40';
+            indicator.className = 'fixed bottom-4 right-4 flex items-center gap-2 bg-plex-dark rounded-lg px-3 py-2 shadow-lg z-40';
             indicator.innerHTML = `
                 <div id="ws-status-dot" class="w-3 h-3 rounded-full bg-gray-500"></div>
                 <span id="ws-status-text" class="text-xs text-plex-light">Connecting...</span>
-                <div id="ws-tasks-count" class="hidden ml-2 px-2 py-1 bg-primary-600 rounded text-xs text-on-accent font-semibold">0</div>
+                <div id="ws-tasks-count" class="hidden px-2 py-1 bg-primary-600 rounded-sm text-xs text-on-accent font-semibold">0</div>
             `;
             document.body.appendChild(indicator);
         }

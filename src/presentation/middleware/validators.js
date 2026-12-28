@@ -1,4 +1,5 @@
 // Input Validation Middleware using express-validator
+const querystring = require('node:querystring');
 const { body, query, param, validationResult } = require('express-validator');
 
 /**
@@ -235,29 +236,35 @@ const validateSeriesId = [
 ];
 
 /**
- * Sanitize string inputs to prevent XSS
+ * Trim strings and strip script tags, recursing into arrays and objects
+ */
+const sanitizeValue = (value) => {
+    if (typeof value === 'string') {
+        return value.trim().replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+    }
+    if (Array.isArray(value)) {
+        return value.map(sanitizeValue);
+    }
+    if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sanitizeValue(item)]));
+    }
+    return value;
+};
+
+/**
+ * Query parser for the "query parser" app setting. Express 5 makes req.query a
+ * read-only getter that re-parses the URL, so query strings are sanitized here.
+ */
+const parseQuery = query => sanitizeValue(querystring.parse(query));
+
+/**
+ * Sanitize string inputs to prevent XSS. Query strings are handled by parseQuery.
+ * Express 5 leaves req.body undefined without a parsed body; default it to an
+ * empty object as Express 4 did.
  */
 const sanitizeStrings = (req, res, next) => {
-    const sanitizeObject = (obj) => {
-        if (typeof obj === 'string') {
-            return obj.trim().replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-        }
-        if (Array.isArray(obj)) {
-            return obj.map(sanitizeObject);
-        }
-        if (obj && typeof obj === 'object') {
-            const sanitized = {};
-            for (const [key, value] of Object.entries(obj)) {
-                sanitized[key] = sanitizeObject(value);
-            }
-            return sanitized;
-        }
-        return obj;
-    };
-
-    req.body = sanitizeObject(req.body);
-    req.query = sanitizeObject(req.query);
-    req.params = sanitizeObject(req.params);
+    req.body = sanitizeValue(req.body ?? {});
+    req.params = sanitizeValue(req.params);
     
     next();
 };
@@ -284,5 +291,6 @@ module.exports = {
     validatePagination,
     validateSeriesId,
     sanitizeStrings,
+    parseQuery,
     validateRateLimit
 };

@@ -379,7 +379,7 @@ class StatisticsManager {
                     <!-- Statistics Info Footer -->
                     <div class="glass-effect rounded-xl p-6 mt-8">
                         <div class="flex items-start space-x-3">
-                            <svg class="w-5 h-5 text-primary-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5 text-primary-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                             <div class="text-sm text-plex-light">
@@ -731,7 +731,7 @@ class StatisticsManager {
         container.innerHTML = facts.map(fact => `
             <div class="flex items-center justify-between p-3 bg-plex-dark rounded-lg hover:bg-plex-gray/50 transition">
                 <div class="flex items-center space-x-3">
-                    <div class="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center flex-shrink-0">${fact.icon}</div>
+                    <div class="w-8 h-8 rounded-lg bg-white/4 border border-white/6 flex items-center justify-center shrink-0">${fact.icon}</div>
                     <span class="text-plex-light text-sm">${fact.label}</span>
                 </div>
                 <span class="text-primary-500 font-semibold">${fact.value}</span>

@@ -1,5 +1,5 @@
 header.glass-effect {
-    --panel: theme('colors.surface.900');
+    --panel: var(--color-surface-900);
     background-size: 100% 215%;
     background-position: top left, bottom right;
     background-repeat: no-repeat;
@@ -24,7 +24,7 @@ header button {
     background: rgb(255 255 255 / 4%);
     border: 1px solid var(--hairline);
     border-radius: 8px;
-    color: theme('colors.surface.300');
+    color: var(--color-surface-300);
     transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 
@@ -79,7 +79,7 @@ header button {
 .status-complete { color: #52cf99; }
 .status-warning { color: #fbbf24; }
 .status-critical { color: #f98484; }
-.status-unknown { color: theme('colors.surface.400'); }
+.status-unknown { color: var(--color-surface-400); }
 
 .filter-btn {
     padding: 8px 12px;
@@ -97,7 +97,7 @@ header button {
 .status-pill {
     background: rgb(255 255 255 / 3%);
     border: 1px solid var(--hairline);
-    color: theme('colors.surface.400');
+    color: var(--color-surface-400);
     cursor: pointer;
 }
 

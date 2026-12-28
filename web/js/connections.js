@@ -1,6 +1,6 @@
 export async function openConnections() {
     const dialog = document.createElement('dialog');
-    dialog.className = 'glass-effect rounded-2xl w-full max-w-lg text-white p-6 backdrop:bg-black/70';
+    dialog.className = 'glass-effect rounded-2xl w-full max-w-lg m-auto text-white p-6 backdrop:bg-black/70';
     dialog.innerHTML = `
         <form class="space-y-4" autocomplete="off">
             <div class="flex justify-between items-center">

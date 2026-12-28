@@ -2,7 +2,6 @@
 !package.json
 !package-lock.json
 !vite.config.mjs
-!tailwind.config.js
 !docs/pages.mjs
 !docs/GUIDE.md
 !docs/library.webp

@@ -16,12 +16,12 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 article {
     line-height: 1.7;
-    color: theme('colors.surface.300');
+    color: var(--color-surface-300);
     overflow-wrap: anywhere;
 }
 
 article :is(h1, h2, h3, strong) {
-    color: theme('colors.surface.100');
+    color: var(--color-surface-100);
     font-weight: 600;
 }
 
@@ -49,13 +49,13 @@ article :not(pre) > code {
 }
 article pre { padding: 16px; overflow-x: auto; }
 article pre, article table {
-    background: theme('colors.surface.800');
+    background: var(--color-surface-800);
     border-radius: 12px;
     font-size: 0.875rem;
 }
 article table { width: 100%; text-align: left; }
 article :is(th, td) { padding: 12px; vertical-align: top; }
-article th { font-weight: 600; color: theme('colors.surface.100'); }
+article th { font-weight: 600; color: var(--color-surface-100); }
 article td { border-top: 1px solid var(--hairline); }
 article img {
     margin: 24px auto;

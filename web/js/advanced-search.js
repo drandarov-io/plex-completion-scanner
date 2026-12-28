@@ -29,14 +29,14 @@ class AdvancedSearch {
 
         const searchPanel = document.createElement('div');
         searchPanel.id = 'advanced-search-panel';
-        searchPanel.className = 'hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4';
+        searchPanel.className = 'hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-60 flex items-center justify-center p-4';
         searchPanel.setAttribute('role', 'dialog');
         searchPanel.setAttribute('aria-modal', 'true');
         searchPanel.setAttribute('aria-label', 'Filter Series');
         searchPanel.innerHTML = `
             <div class="glass-effect rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col animate-slide-up">
                 <!-- Header -->
-                <div class="flex items-center justify-between p-5 pb-4 border-b border-white/[0.06]">
+                <div class="flex items-center justify-between p-5 pb-4 border-b border-white/6">
                     <h2 class="text-lg font-semibold flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-primary-500/10 border border-primary-500/20 flex items-center justify-center">
                             <svg class="w-4 h-4 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,7 +45,7 @@ class AdvancedSearch {
                         </div>
                         Filter Series
                     </h2>
-                    <button data-action="close-advanced-search" class="p-1.5 rounded-lg text-surface-500 hover:text-white hover:bg-white/[0.06] transition-all" aria-label="Close filter panel">
+                    <button data-action="close-advanced-search" class="p-1.5 rounded-lg text-surface-500 hover:text-white hover:bg-white/6 transition-all" aria-label="Close filter panel">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -55,22 +55,22 @@ class AdvancedSearch {
                 <!-- Filter Body -->
                 <div class="flex-1 overflow-y-auto p-5 space-y-5">
                     <!-- Search Query -->
-                    <div class="space-y-1.5">
+                    <div>
                         <label class="text-xs font-medium text-surface-400">Search</label>
-                        <div class="relative">
+                        <div class="mt-1.5 relative">
                             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
                             <input type="text" id="search-query"
-                                class="w-full h-10 pl-9 pr-3 bg-white/[0.03] text-white rounded-xl border border-white/[0.06] focus:border-primary-500/50 transition-all text-sm placeholder-surface-500"
+                                class="w-full h-10 pl-9 pr-3 bg-white/3 text-white rounded-xl border border-white/6 focus:border-primary-500/50 transition-all text-sm placeholder-surface-500"
                                 placeholder="Search by title...">
                         </div>
                     </div>
 
                     <!-- Status Filter (pill buttons) -->
-                    <div class="space-y-1.5">
+                    <div>
                         <label class="text-xs font-medium text-surface-400">Status</label>
-                        <div class="flex gap-2" id="status-filter-group">
+                        <div class="mt-1.5 flex gap-2" id="status-filter-group">
                             <button data-status="all" class="status-pill active px-4 py-1.5 rounded-lg text-xs font-medium transition-all">All</button>
                             <button data-status="complete" class="status-pill px-4 py-1.5 rounded-lg text-xs font-medium transition-all">Complete</button>
                             <button data-status="incomplete" class="status-pill px-4 py-1.5 rounded-lg text-xs font-medium transition-all">Incomplete</button>
@@ -79,36 +79,36 @@ class AdvancedSearch {
                     </div>
 
                     <!-- Year Range -->
-                    <div class="space-y-1.5">
+                    <div>
                         <label class="text-xs font-medium text-surface-400">Year range</label>
-                        <div class="flex items-center gap-2">
+                        <div class="mt-1.5 flex items-center gap-2">
                             <input type="number" id="year-start" min="1950" max="2030"
-                                placeholder="From" class="flex-1 h-10 px-3 bg-white/[0.03] text-white rounded-xl border border-white/[0.06] focus:border-primary-500/50 text-sm placeholder-surface-500">
+                                placeholder="From" class="flex-1 h-10 px-3 bg-white/3 text-white rounded-xl border border-white/6 focus:border-primary-500/50 text-sm placeholder-surface-500">
                             <span class="text-surface-600 text-sm">—</span>
                             <input type="number" id="year-end" min="1950" max="2030"
-                                placeholder="To" class="flex-1 h-10 px-3 bg-white/[0.03] text-white rounded-xl border border-white/[0.06] focus:border-primary-500/50 text-sm placeholder-surface-500">
+                                placeholder="To" class="flex-1 h-10 px-3 bg-white/3 text-white rounded-xl border border-white/6 focus:border-primary-500/50 text-sm placeholder-surface-500">
                         </div>
                     </div>
 
                     <!-- Genres (clickable tags) -->
-                    <div class="space-y-1.5">
+                    <div>
                         <label class="text-xs font-medium text-surface-400">Genres</label>
-                        <div id="genre-filters" class="flex flex-wrap gap-1.5">
+                        <div id="genre-filters" class="mt-1.5 flex flex-wrap gap-1.5">
                             <!-- Genre tags populated dynamically -->
                         </div>
                     </div>
 
                     <!-- Networks (clickable tags) -->
-                    <div class="space-y-1.5">
+                    <div>
                         <label class="text-xs font-medium text-surface-400">Networks</label>
-                        <div id="network-filters" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                        <div id="network-filters" class="mt-1.5 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                             <!-- Network tags populated dynamically -->
                         </div>
                     </div>
                 </div>
 
                 <!-- Footer -->
-                <div class="p-5 pt-4 border-t border-white/[0.06]">
+                <div class="p-5 pt-4 border-t border-white/6">
                     <div class="flex justify-between items-center">
                         <div class="text-sm text-surface-500">
                             <span id="result-count">0 results</span>
@@ -231,7 +231,7 @@ class AdvancedSearch {
             genreContainer.innerHTML = Array.from(this.genres).sort().map(genre => {
                 const safe = this.escapeHtml(genre);
                 return `
-                <button class="filter-tag px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white/[0.03] border border-white/[0.06] text-surface-400 hover:bg-white/[0.06] hover:text-white" data-value="${safe}">
+                <button class="filter-tag px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white/3 border border-white/6 text-surface-400 hover:bg-white/6 hover:text-white" data-value="${safe}">
                     ${safe}
                 </button>
             `;
@@ -244,7 +244,7 @@ class AdvancedSearch {
             networkContainer.innerHTML = Array.from(this.networks).sort().map(network => {
                 const safe = this.escapeHtml(network);
                 return `
-                <button class="filter-tag px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white/[0.03] border border-white/[0.06] text-surface-400 hover:bg-white/[0.06] hover:text-white" data-value="${safe}">
+                <button class="filter-tag px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-white/3 border border-white/6 text-surface-400 hover:bg-white/6 hover:text-white" data-value="${safe}">
                     ${safe}
                 </button>
             `;
