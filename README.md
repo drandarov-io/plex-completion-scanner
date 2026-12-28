@@ -8,7 +8,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-app-0078d4)](home-assistant/README.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7357b8)](LICENSE)
 
-Compare a Plex TV library with aired episodes from TMDb or TheTVDB. The scanner reads Plex without changing library metadata or files. Run it locally, in Docker, or as a Home Assistant app.
+Compare a Plex TV library with aired episodes from TMDb or TheTVDB. The scanner reads Plex without changing library metadata or files. Run it locally, in Docker or on TrueNAS Scale, or as a Home Assistant app.
 
 <p align="center">
   <a href="docs/image_1.png"><img src="docs/image_1.png" width="49%" alt="Berserk season two: Plex lists episodes 13–24 while TMDb lists 1–12"></a>

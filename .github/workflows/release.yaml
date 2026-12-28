@@ -1,0 +1,73 @@
+name: Release
+
+# Publishes a patch release once Dependabot updates have merged since the last release.
+# Releases that contain any other change are cut by hand.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # A push or release made with the default token would not start the image build.
+      - name: Create app token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Look for unreleased Dependabot updates
+        id: changes
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          range="${last}..HEAD"
+          unreleased=$(git log "$range" --format=%ae)
+          others=$(grep -v '^[0-9]*+dependabot\[bot\]@users\.noreply\.github\.com$' <<< "$unreleased" || true)
+
+          if [ -z "$unreleased" ]; then
+            echo "Nothing to release since ${last}."
+          elif [ -n "$others" ]; then
+            echo "::notice::Commits other than Dependabot updates are waiting. Release them by hand."
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            {
+              echo "release=true"
+              echo "version=${major}.${minor}.$((patch + 1))"
+              echo "notes<<EOF"
+              git log "$range" --format='- %s'
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump version and publish
+        if: steps.changes.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.changes.outputs.version }}
+          NOTES: ${{ steps.changes.outputs.notes }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          printf '%s\n' "$NOTES" | node .github/scripts/bump-version.mjs "$VERSION"
+
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$(gh api "/users/${APP_SLUG}[bot]" --jq .id)+${APP_SLUG}[bot]@users.noreply.github.com"
+          git commit --all --message "Release ${VERSION}"
+          git tag "v${VERSION}"
+          git push --atomic origin HEAD:main "v${VERSION}"
+
+          gh release create "v${VERSION}" --verify-tag --latest \
+            --title "Plex Completion Scanner ${VERSION}" --generate-notes

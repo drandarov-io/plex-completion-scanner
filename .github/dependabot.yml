@@ -1,0 +1,41 @@
+version: 2
+
+# One pull request per month carries every update. It merges once the checks pass, and the daily release workflow publishes it.
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+    labels: [dependencies]
+    commit-message:
+      prefix: deps
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7
+    # Security fixes skip the monthly schedule and the cooldown. This groups them into one pull request.
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7
+    # Odd-numbered Node.js releases never become LTS.
+    ignore:
+      - dependency-name: node
+        versions: [">= 25, < 26", ">= 27, < 28", ">= 29, < 30"]
