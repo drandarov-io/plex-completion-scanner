@@ -14,7 +14,7 @@ class CacheRepository extends IMetadataRepository {
   constructor(cacheFile = null) {
     super();
     if (!cacheFile) {
-      cacheFile = path.join(require('../../../services/ConfigService').dataDir, 'analysis-cache.json');
+      cacheFile = path.join(require('../../config/ConfigService').dataDir, 'analysis-cache.json');
     }
     this.cacheFile = path.resolve(cacheFile);
     this.cache = new Map();

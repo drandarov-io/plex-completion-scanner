@@ -5,7 +5,7 @@
 class CleanupDatabaseUseCase {
   constructor(cacheRepository) {
     this.cacheRepository = cacheRepository;
-    this.dataDir = require('../../../services/ConfigService').dataDir;
+    this.dataDir = require('../../config/ConfigService').dataDir;
   }
 
   /**

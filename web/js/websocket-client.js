@@ -1,3 +1,5 @@
+import audioGenerator from './audio-generator.js';
+
 // WebSocket Client for Real-time Notifications
 class WebSocketClient {
     constructor() {
@@ -17,7 +19,6 @@ class WebSocketClient {
         this.connect();
         this.createNotificationContainer();
         this.createStatusIndicator();
-        this.loadSounds();
     }
 
     connect() {
@@ -415,7 +416,7 @@ class WebSocketClient {
         
         // Play sound if requested
         if (options.sound && this.soundEnabled) {
-            this.playSound(type);
+            audioGenerator.playNotification(type);
         }
         
         // Auto-remove unless persistent
@@ -435,31 +436,6 @@ class WebSocketClient {
         // Limit notifications array size
         if (this.notifications.length > 50) {
             this.notifications.shift();
-        }
-    }
-
-    // Sound methods
-    loadSounds() {
-        this.sounds = {
-            success: new Audio('sounds/established.mp3'),
-            error: new Audio('sounds/error.mp3'),
-            warning: new Audio('sounds/warning.mp3'),
-            info: new Audio('sounds/info.mp3')
-        };
-        
-        // Set volume
-        Object.values(this.sounds).forEach(sound => {
-            sound.volume = 0.3;
-        });
-    }
-
-    playSound(type) {
-        const sound = this.sounds[type] || this.sounds.info;
-        if (sound) {
-            sound.currentTime = 0;
-            sound.play().catch(error => {
-                console.log('[WebSocket] Could not play sound:', error);
-            });
         }
     }
 

@@ -25,7 +25,7 @@ class SecureDatabaseService {
             path.resolve(process.env.APPDATA || '', 'Local', 'Plex Media Server'),
             path.resolve(process.env.HOME || '', 'Library', 'Application Support', 'Plex Media Server'),
             path.resolve('/var/lib/plexmediaserver'),
-            path.resolve(__dirname, '..', 'test-databases'), // For testing
+            path.resolve(__dirname, '../../../test-databases'), // For testing
             // WSL paths
             '/mnt/c/Users',
             '/mnt/d/Users',

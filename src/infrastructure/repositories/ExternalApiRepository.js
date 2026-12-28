@@ -1,6 +1,6 @@
 /**
  * External API Repository Implementation
- * Wraps the legacy tv-api-service with Clean Architecture compliance
+ * Maps TvApiService responses to domain metadata.
  */
 const { IExternalApiRepository } = require('../../domain');
 const MetadataMapper = require('../mappers/MetadataMapper');

@@ -1,6 +1,6 @@
 const express = require('express');
-const config = require('./ConfigService');
-const providers = require('../tv-api-service');
+const config = require('../../config/ConfigService');
+const providers = require('../../infrastructure/services/TvApiService');
 const { validateApiKeys } = require('../middleware/validators');
 
 function plexUrl(value) {

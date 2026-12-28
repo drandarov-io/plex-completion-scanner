@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const { existsSync } = require('node:fs');
 const path = require('node:path');
-const defaults = require('../config.default.json');
+const defaults = require('./config.default.json');
 
 function withDefaults(saved) {
     const result = structuredClone(defaults);
@@ -24,7 +24,7 @@ function withDefaults(saved) {
 class ConfigService {
     constructor() {
         this.ha = existsSync('/data/options.json');
-        this.dataDir = this.ha ? '/data' : path.resolve(process.env.APP_DATA_DIR || path.join(__dirname, '..'));
+        this.dataDir = this.ha ? '/data' : path.resolve(process.env.APP_DATA_DIR || path.join(__dirname, '../..'));
         const local = path.join(this.dataDir, 'config.local.json');
         this.configPath = this.ha || existsSync(local) ? local : path.join(this.dataDir, 'config.json');
         this.config = null;

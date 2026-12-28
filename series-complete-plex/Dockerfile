@@ -20,9 +20,7 @@ RUN apk add --no-cache nodejs curl
 WORKDIR /app
 COPY --from=production /app/node_modules node_modules/
 COPY --from=build /app/dist dist/
-COPY package.json config.default.json server.js rate-limiter.js tv-api-service.js ./
-COPY middleware/ middleware/
-COPY services/ services/
+COPY package.json server.js ./
 COPY src/ src/
 COPY --chmod=755 series-complete-plex/run.sh /run.sh
 ENV NODE_ENV=production SCANNER_CONTAINER=true APP_DATA_DIR=/data PORT=3000

@@ -12,4 +12,4 @@ Keep standalone instances on loopback. For shared access, authenticate both HTTP
 
 The scanner reads Plex without writing to its library. Scanner configuration contains plaintext credentials. New configuration files request owner-only permissions on POSIX systems. Restrict directory access with the operating system's permissions, including Windows ACLs. Protect browser storage, exports and logs as library data.
 
-Provider lookups send show information to external services. OpenAI fallback and verification require explicit opt-in. See [configuration](INSTALL.md#metadata) for disable switches.
+Provider lookups send show information to external services. OpenAI fallback and verification require explicit opt-in. See [configuration](docs/INSTALL.md#metadata) for disable switches.

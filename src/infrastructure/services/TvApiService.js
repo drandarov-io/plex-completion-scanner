@@ -1,8 +1,8 @@
 const axios = require('axios');
 const fs = require('fs').promises;
 const path = require('path');
-const rateLimiter = require('./rate-limiter');
-const config = require('./services/ConfigService');
+const rateLimiter = require('./RateLimiter');
+const config = require('../../config/ConfigService');
 // Complete error tracking and monitoring implementation
 const errorTracker = {
     track: (type, message) => console.error(`[${type}] ${message}`),

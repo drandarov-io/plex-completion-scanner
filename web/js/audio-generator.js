@@ -89,31 +89,4 @@ class AudioGenerator {
     }
 }
 
-// Create global instance
-window.audioGenerator = new AudioGenerator();
-
-// Integrate with WebSocket client when it's ready
-document.addEventListener('DOMContentLoaded', () => {
-    // Give WebSocket client time to initialize
-    setTimeout(() => {
-        if (window.wsClient && window.wsClient.playSound) {
-            // Store original method
-            
-            // Override with fallback to audio generator
-            window.wsClient.playSound = function(type) {
-                // Try actual sound file first
-                const sound = this.sounds[type];
-                if (sound && sound.src) {
-                    sound.currentTime = 0;
-                    sound.play().catch(() => {
-                        // Fallback to generated sound if file fails
-                        window.audioGenerator.playNotification(type);
-                    });
-                } else {
-                    // Use generated sound if no file
-                    window.audioGenerator.playNotification(type);
-                }
-            };
-        }
-    }, 100);
-});
+export default new AudioGenerator();

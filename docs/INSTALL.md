@@ -2,9 +2,9 @@
 
 ## Standalone
 
-Follow the [quick start](README.md#quick-start). Use a supported Node.js release satisfying `>=22.13`. Run `npm ci` after dependency updates and `npm run build` after frontend changes. `npm start` serves the compiled frontend and opens the browser on Windows. `npm run dev` watches the server and serves Vite without opening a browser.
+Follow the [quick start](../README.md#quick-start). Use a supported Node.js release satisfying `>=22.13`. Run `npm ci` after dependency updates and `npm run build` after frontend changes. `npm start` serves the compiled frontend and opens the browser on Windows. `npm run dev` watches the server and serves Vite without opening a browser.
 
-The first launch creates `config.json` from [defaults](config.default.json). If `config.local.json` already exists, it takes precedence. Set `APP_DATA_DIR` to move configuration, provider caches, usage statistics and analysis results to a writable directory outside the checkout. Protect this directory and any backups.
+The first launch creates `config.json` from [defaults](../src/config/config.default.json). If `config.local.json` already exists, it takes precedence. Set `APP_DATA_DIR` to move configuration, provider caches, usage statistics and analysis results to a writable directory outside the checkout. Protect this directory and any backups.
 
 ### Plex
 
@@ -29,11 +29,11 @@ Without a Plex URL, standalone installations can read a local Plex database usin
 
 ### Environment
 
-See [.env.example](.env.example) for optional overrides. `PORT` must be an integer from 1 to 65535. The default is 3000. Keep the application on loopback unless an [authentication boundary](SECURITY.md) protects all access.
+See [.env.example](../.env.example) for optional overrides. `PORT` must be an integer from 1 to 65535. The default is 3000. Keep the application on loopback unless an [authentication boundary](../SECURITY.md) protects all access.
 
 ## Docker
 
-Build from the repository root so the image contains the checked-out source. The default base targets AMD64. For another architecture, use its `BUILD_FROM` value from [build.yaml](series-complete-plex/build.yaml) and the corresponding Docker platform.
+Build from the repository root so the image contains the checked-out source. The default base targets AMD64. For another architecture, use its `BUILD_FROM` value from [build.yaml](../series-complete-plex/build.yaml) and the corresponding Docker platform.
 
 ```sh
 docker build -f series-complete-plex/Dockerfile -t plex-completion-scanner .
@@ -44,6 +44,6 @@ Configure the Plex HTTP API in the browser. This image omits SQLite. `/data` per
 
 ## Home Assistant
 
-Add `https://github.com/drandarov-io/plex-completion-scanner` to the app store repositories. Install Plex Completion Scanner and configure Plex, TMDb and TheTVDB through Supervisor. Open it through ingress. See [app documentation](series-complete-plex/DOCS.md) for sensor setup and discovery.
+Add `https://github.com/drandarov-io/plex-completion-scanner` to the app store repositories. Install Plex Completion Scanner and configure Plex, TMDb and TheTVDB through Supervisor. Open it through ingress. See [app documentation](../series-complete-plex/DOCS.md) for sensor setup and discovery.
 
 For the optional integration, add the same URL to HACS as an integration repository. Restart Home Assistant after installation and add Plex Completion Scanner under Devices & Services. The existing `series_complete` domain and `series-complete-plex` app slug are retained.

@@ -12,16 +12,16 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 
 // Import custom modules
-const tvApiService = require('./tv-api-service');
-const compareEpisodes = require('./services/episode-comparison');
+const tvApiService = require('./src/infrastructure/services/TvApiService');
+const compareEpisodes = require('./src/domain/services/episode-comparison');
 const { releaseKey, inventoryKey } = require('./src/domain/services/series-identity');
 let secureDb;
 try {
-    secureDb = require('./services/SecureDatabaseService');
+    secureDb = require('./src/infrastructure/services/SecureDatabaseService');
 } catch (e) {
     console.log('[Server] SecureDatabaseService not available (Plex API mode)');
 }
-const config = require('./services/ConfigService');
+const config = require('./src/config/ConfigService');
 
 // Import validation middleware
 const {
@@ -29,7 +29,7 @@ const {
     validateSeriesAnalysis,
     validateSaveAnalysis,
     sanitizeStrings
-} = require('./middleware/validators');
+} = require('./src/presentation/middleware/validators');
 
 // Import Clean Architecture components
 const container = require('./src/infrastructure/DIContainer');
@@ -1054,7 +1054,7 @@ app.post('/api/monitoring/reset', async (req, res) => {
   }
 });
 
-app.use('/api', require('./services/settings')(container.get('plexApiService')));
+app.use('/api', require('./src/presentation/routes/settings')(container.get('plexApiService')));
 
 // Plex API mode endpoints
 app.get('/api/plex/libraries', async (req, res) => {

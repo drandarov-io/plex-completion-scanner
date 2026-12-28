@@ -1,6 +1,18 @@
 # Plex Completion Scanner
 
+[![Latest release](https://img.shields.io/github/v/release/drandarov-io/plex-completion-scanner?label=release&color=18794e)](https://github.com/drandarov-io/plex-completion-scanner/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/drandarov-io/plex-completion-scanner/validate.yaml?branch=main&label=CI)](https://github.com/drandarov-io/plex-completion-scanner/actions/workflows/validate.yaml)
+[![Docker builds](https://img.shields.io/github/actions/workflow/status/drandarov-io/plex-completion-scanner/build.yaml?branch=main&label=Docker&logo=docker&logoColor=white)](https://github.com/drandarov-io/plex-completion-scanner/actions/workflows/build.yaml)
+[![Node.js 22.13 or newer](https://img.shields.io/badge/Node.js-22.13%2B-2463eb)](https://nodejs.org/en/download)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-app-0078d4)](series-complete-plex/README.md)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7357b8)](LICENSE)
+
 Compare a Plex TV library with aired episodes from TMDb or TheTVDB. The scanner reads Plex without changing library metadata or files. Run it locally, in Docker, or as a Home Assistant app.
+
+<p align="center">
+  <a href="docs/image_1.png"><img src="docs/image_1.png" width="48%" alt="Berserk episode review comparing Plex and TMDb numbering for season two"></a>
+  <a href="docs/image_2.png"><img src="docs/image_2.png" width="49.6%" alt="Person of Interest season coverage with missing episodes and air dates"></a>
+</p>
 
 ## Quick start
 
@@ -36,7 +48,7 @@ Different release years remain separate. Copies with the same title and year are
 
 ## Deployment
 
-See [installation and configuration](INSTALL.md), [Home Assistant app settings](series-complete-plex/DOCS.md) and [security](SECURITY.md). Standalone access defaults to loopback and has no application login. OpenAI is optional and disabled by default.
+See [installation and configuration](docs/INSTALL.md), [Home Assistant app settings](series-complete-plex/DOCS.md) and [security](SECURITY.md). Standalone access defaults to loopback and has no application login. OpenAI is optional and disabled by default.
 
 ## Credits and license
 

@@ -8,8 +8,8 @@ const axios = require('axios');
 const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'scanner-'));
 process.env.APP_DATA_DIR = dir;
 process.env.OPENAI_API_KEY = 'synthetic';
-const config = require('../services/ConfigService');
-const providers = require('../tv-api-service');
+const config = require('../src/config/ConfigService');
+const providers = require('../src/infrastructure/services/TvApiService');
 let server;
 let base;
 
@@ -17,7 +17,7 @@ before(async () => {
     assert.equal(config.dataDir, dir);
     await config.init();
     const app = express();
-    app.use(express.json(), require('../services/settings')({ resetClient() {} }));
+    app.use(express.json(), require('../src/presentation/routes/settings')({ resetClient() {} }));
     server = app.listen(0, '127.0.0.1');
     await require('node:events').once(server, 'listening');
     base = `http://127.0.0.1:${server.address().port}`;
@@ -82,7 +82,7 @@ test('OpenAI requires permission and a key for both verification and fallback', 
     const call = t.mock.method(OpenAI.Chat.Completions.prototype, 'create', async () => ({
         choices: [{ message: { content: '{"totalSeasons":1,"totalEpisodes":1}' } }]
     }));
-    t.mock.method(require('../rate-limiter'), 'throttle', (_, fn) => fn());
+    t.mock.method(require('../src/infrastructure/services/RateLimiter'), 'throttle', (_, fn) => fn());
     t.mock.method(axios, 'get', async () => ({ data: { results: [], data: [] } }));
     t.mock.method(axios, 'post', async () => ({ data: { data: { token: 'synthetic' } } }));
     const cache = path.join(dir, 'api-cache');

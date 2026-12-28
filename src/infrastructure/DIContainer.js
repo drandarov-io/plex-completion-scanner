@@ -67,11 +67,11 @@ class DIContainer {
    */
   setupDependencies() {
     // External services (legacy wrappers)
-    this.register('configService', () => require('../../services/ConfigService'), true);
-    this.register('tvApiService', () => require('../../tv-api-service'), true);
+    this.register('configService', () => require('../config/ConfigService'), true);
+    this.register('tvApiService', () => require('./services/TvApiService'), true);
     this.register('secureDatabaseService', () => {
         try {
-            return require('../../services/SecureDatabaseService');
+            return require('./services/SecureDatabaseService');
         } catch (e) {
             console.log('[DI] SecureDatabaseService not available (API mode)');
             return null;

@@ -14,7 +14,7 @@ const {
   validatePagination,
   validateSeriesId,
   sanitizeStrings
-} = require('../../../middleware/validators');
+} = require('../middleware/validators');
 
 // Import controllers
 const DatabaseController = require('../controllers/DatabaseController');

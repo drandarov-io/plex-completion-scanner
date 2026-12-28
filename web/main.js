@@ -9,7 +9,6 @@ import './js/retry-settings-ui.js';
 import './js/export-manager.js';
 import './js/statistics-manager.js';
 import './js/websocket-client.js';
-import './js/audio-generator.js';
 import './js/advanced-search.js';
 import './js/app.js';
 import './js/pdf-export.js';

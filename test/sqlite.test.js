@@ -5,16 +5,17 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { promisify } = require('node:util');
 const sqlite = require('sqlite3');
-const service = require('../services/SecureDatabaseService');
-const compareEpisodes = require('../services/episode-comparison');
+const service = require('../src/infrastructure/services/SecureDatabaseService');
+const compareEpisodes = require('../src/domain/services/episode-comparison');
 
 test('SQLite scans a disposable library and enumerates episodes read-only', async t => {
     const dir = path.resolve('test-databases');
-    await fs.mkdir(dir, { recursive: true });
+    const created = await fs.mkdir(dir, { recursive: true });
     const file = path.join(dir, `${randomUUID()}.db`);
     t.after(async () => {
         await service.closeConnection(file);
         await fs.unlink(file);
+        if (created) await fs.rmdir(dir);
     });
 
     const fixture = new sqlite.Database(file);
