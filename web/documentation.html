@@ -12,13 +12,11 @@
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        h2 { color: #10b981; }
-        h3 { color: #10b981; }
-        .toc-item:hover { color: #10b981; }
+        h2, h3, .toc-item:hover { color: var(--accent-text); }
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1F2127; }
         ::-webkit-scrollbar-thumb { background: #3F4045; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-text); }
     </style>
 </head>
 <body class="text-gray-300 min-h-screen p-8">
@@ -27,7 +25,7 @@
         <div class="glass-effect rounded-xl p-6 mb-8">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold text-emerald-500 mb-2">
+                    <h1 class="text-3xl font-bold text-primary-500 mb-2">
                         Plex Completion Scanner User Manual
                     </h1>
                     <p class="text-plex-light">Version 2.6.10 - © 2025-2026 by Andreas Wendorf</p>
@@ -44,41 +42,41 @@
             <!-- Table of Contents -->
             <div class="lg:col-span-1">
                 <div class="glass-effect rounded-xl p-6 sticky top-8">
-                    <h3 class="text-lg font-bold text-emerald-500 mb-4">
+                    <h3 class="text-lg font-bold mb-4">
                         Table of Contents
                     </h3>
                     <nav class="space-y-2">
-                        <a href="#overview" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#overview" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>Overview
                         </a>
-                        <a href="#getting-started" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#getting-started" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Getting Started
                         </a>
-                        <a href="#main-features" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#main-features" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>Main Features
                         </a>
-                        <a href="#api-config" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#api-config" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>API Configuration
                         </a>
-                        <a href="#analysis" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#analysis" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Series Analysis
                         </a>
-                        <a href="#troubleshooting" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#troubleshooting" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Troubleshooting
                         </a>
-                        <a href="#advanced-search" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#advanced-search" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>Advanced Search
                         </a>
-                        <a href="#keyboard" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#keyboard" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 7l-9-5 9 5 9-5-9 5z"/></svg>Keyboard Shortcuts
                         </a>
-                        <a href="#retry-system" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#retry-system" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>Smart Retry System
                         </a>
-                        <a href="#statistics" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#statistics" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Statistics & Analytics
                         </a>
-                        <a href="#export-suite" class="block toc-item hover:text-emerald-500 transition">
+                        <a href="#export-suite" class="block toc-item transition">
                             <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Multi-Format Export
                         </a>
                     </nav>
@@ -95,7 +93,7 @@
                     
                     <!-- Introduction -->
                     <div class="mb-6">
-                        <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                        <h3 class="text-xl font-semibold mb-3">
                             What is Plex Completion Scanner?
                         </h3>
                         <p class="mb-4">
@@ -113,12 +111,12 @@
                     
                     <!-- Why Plex Completion Scanner -->
                     <div class="mb-6">
-                        <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                        <h3 class="text-xl font-semibold mb-3">
                             Why Plex Completion Scanner?
                         </h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div class="bg-plex-darker rounded-lg p-3">
-                                <h4 class="font-bold text-emerald-500 mb-2">
+                                <h4 class="font-bold text-primary-500 mb-2">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>Accuracy
                                 </h4>
                                 <p class="text-sm">
@@ -126,7 +124,7 @@
                                 </p>
                             </div>
                             <div class="bg-plex-darker rounded-lg p-3">
-                                <h4 class="font-bold text-emerald-500 mb-2">
+                                <h4 class="font-bold text-primary-500 mb-2">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Performance
                                 </h4>
                                 <p class="text-sm">
@@ -134,7 +132,7 @@
                                 </p>
                             </div>
                             <div class="bg-plex-darker rounded-lg p-3">
-                                <h4 class="font-bold text-emerald-500 mb-2">
+                                <h4 class="font-bold text-primary-500 mb-2">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>Privacy
                                 </h4>
                                 <p class="text-sm">
@@ -142,7 +140,7 @@
                                 </p>
                             </div>
                             <div class="bg-plex-darker rounded-lg p-3">
-                                <h4 class="font-bold text-emerald-500 mb-2">
+                                <h4 class="font-bold text-primary-500 mb-2">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>Responsive
                                 </h4>
                                 <p class="text-sm">
@@ -178,6 +176,7 @@
                             <li>PDF export for missing episodes and documentation</li>
                             <li>24-hour local cache + 7-day API cache for optimal performance</li>
                             <li>Batch processing with concurrent API requests</li>
+                            <li>Choose an accent color in Settings. This browser remembers it until you select Reset to Plex or clear browser storage.</li>
                             <li>Mobile-responsive design with touch gestures</li>
                             <li>Keyboard shortcuts for power users</li>
                         </ul>
@@ -190,19 +189,19 @@
                         <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Getting Started
                     </h2>
                     
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         1. Scan Plex Database
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4 mb-4">
                         <ol class="space-y-2 list-decimal list-inside">
-                            <li>Click <span class="text-emerald-500 font-semibold">"Scan Library"</span> in the top bar</li>
+                            <li>Click <span class="text-primary-500 font-semibold">"Scan Library"</span> in the top bar</li>
                             <li>The app automatically copies your Plex database (original remains unchanged)</li>
                             <li>All TV series are loaded and displayed</li>
                             <li>Analysis starts automatically for unanalyzed series</li>
                         </ol>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         2. Series Overview
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4">
@@ -324,7 +323,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         Available APIs
                     </h3>
                     
@@ -343,11 +342,11 @@
                                 The most comprehensive and reliable source for TV series data. Provides series info, episode counts, and completion status.
                             </p>
                             <div class="bg-plex-dark rounded p-3 mb-3">
-                                <h5 class="font-semibold mb-2 text-emerald-500">
+                                <h5 class="font-semibold mb-2 text-primary-500">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Step-by-Step Setup:
                                 </h5>
                                 <ol class="space-y-1 list-decimal list-inside text-sm">
-                                    <li>Go to <a href="https://www.themoviedb.org/" target="_blank" class="text-emerald-500 hover:underline">themoviedb.org</a></li>
+                                    <li>Go to <a href="https://www.themoviedb.org/" target="_blank" class="text-primary-500 hover:underline">themoviedb.org</a></li>
                                     <li>Click "Join TMDb" (top right) and create free account</li>
                                     <li>Confirm your email address</li>
                                     <li>Go to Settings → API → Create → Developer</li>
@@ -375,11 +374,11 @@
                                 Excellent backup source with detailed episode information and air dates. Perfect complement to TMDb.
                             </p>
                             <div class="bg-plex-dark rounded p-3 mb-3">
-                                <h5 class="font-semibold mb-2 text-emerald-500">
+                                <h5 class="font-semibold mb-2 text-primary-500">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Step-by-Step Setup:
                                 </h5>
                                 <ol class="space-y-1 list-decimal list-inside text-sm">
-                                    <li>Go to <a href="https://thetvdb.com/" target="_blank" class="text-emerald-500 hover:underline">thetvdb.com</a></li>
+                                    <li>Go to <a href="https://thetvdb.com/" target="_blank" class="text-primary-500 hover:underline">thetvdb.com</a></li>
                                     <li>Click "Register" and create free account</li>
                                     <li>Confirm your email address</li>
                                     <li>Go to Dashboard → API Access</li>
@@ -407,11 +406,11 @@
                                 Disabled by default. Enabling fallback and verification sends show metadata to OpenAI and may incur charges.
                             </p>
                             <div class="bg-plex-dark rounded p-3 mb-3">
-                                <h5 class="font-semibold mb-2 text-emerald-500">
+                                <h5 class="font-semibold mb-2 text-primary-500">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Step-by-Step Setup:
                                 </h5>
                                 <ol class="space-y-1 list-decimal list-inside text-sm">
-                                    <li>Go to <a href="https://platform.openai.com/" target="_blank" class="text-emerald-500 hover:underline">platform.openai.com</a></li>
+                                    <li>Go to <a href="https://platform.openai.com/" target="_blank" class="text-primary-500 hover:underline">platform.openai.com</a></li>
                                     <li>Create account or sign in</li>
                                     <li>Go to API Keys section</li>
                                     <li>Click "Create new secret key"</li>
@@ -438,11 +437,11 @@
                                 Additional metadata source for poster images and IMDb ratings. Nice to have but not essential.
                             </p>
                             <div class="bg-plex-dark rounded p-3 mb-3">
-                                <h5 class="font-semibold mb-2 text-emerald-500">
+                                <h5 class="font-semibold mb-2 text-primary-500">
                                     <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Step-by-Step Setup:
                                 </h5>
                                 <ol class="space-y-1 list-decimal list-inside text-sm">
-                                    <li>Go to <a href="http://www.omdbapi.com/apikey.aspx" target="_blank" class="text-emerald-500 hover:underline">omdbapi.com/apikey.aspx</a></li>
+                                    <li>Go to <a href="http://www.omdbapi.com/apikey.aspx" target="_blank" class="text-primary-500 hover:underline">omdbapi.com/apikey.aspx</a></li>
                                     <li>Select "FREE! (1,000 daily limit)"</li>
                                     <li>Enter your email address</li>
                                     <li>Check your email and click activation link</li>
@@ -455,7 +454,7 @@
                         </div>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 mt-6 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3 mt-6">
                         Setup API Keys
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4">
@@ -475,7 +474,7 @@
                         </p>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 mt-6 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3 mt-6">
                         <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>Configuration Scenarios
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -539,7 +538,7 @@
                         <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Series Analysis
                     </h2>
                     
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         Single Analysis
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4 mb-4">
@@ -553,7 +552,7 @@
                         </ol>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         Batch Analysis
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4 mb-4">
@@ -568,7 +567,7 @@
                         </ol>
                     </div>
 
-                    <h3 class="text-xl font-semibold mb-3 text-emerald-500">
+                    <h3 class="text-xl font-semibold mb-3">
                         Automatic Analysis
                     </h3>
                     <div class="bg-plex-darker rounded-lg p-4">
@@ -776,17 +775,17 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                                 <div class="bg-plex-gray rounded p-3">
-                                    <div class="font-semibold text-emerald-500">AND</div>
+                                    <div class="font-semibold text-primary-500">AND</div>
                                     <div>All terms must match</div>
                                     <div class="text-xs mt-1 text-plex-light">crime drama → both words</div>
                                 </div>
                                 <div class="bg-plex-gray rounded p-3">
-                                    <div class="font-semibold text-emerald-500">OR</div>
+                                    <div class="font-semibold text-primary-500">OR</div>
                                     <div>Any term can match</div>
                                     <div class="text-xs mt-1 text-plex-light">comedy horror → either word</div>
                                 </div>
                                 <div class="bg-plex-gray rounded p-3">
-                                    <div class="font-semibold text-emerald-500">NOT</div>
+                                    <div class="font-semibold text-primary-500">NOT</div>
                                     <div>Exclude matching terms</div>
                                     <div class="text-xs mt-1 text-plex-light">drama → exclude dramas</div>
                                 </div>
@@ -802,7 +801,7 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Exact Phrases
                                     </div>
                                     <code class="bg-plex-gray px-2 py-1 rounded block">"Example Series"</code>
@@ -811,7 +810,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Must Include
                                     </div>
                                     <code class="bg-plex-gray px-2 py-1 rounded block">+detective</code>
@@ -820,7 +819,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Must Exclude
                                     </div>
                                     <code class="bg-plex-gray px-2 py-1 rounded block">-reality</code>
@@ -829,7 +828,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Field Search
                                     </div>
                                     <code class="bg-plex-gray px-2 py-1 rounded block">title:sherlock</code>
@@ -846,7 +845,7 @@
                             </h3>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Content Filters
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -856,7 +855,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Completion Filters
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -918,7 +917,7 @@
                             </h3>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Saved Presets
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -928,7 +927,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Search History
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1073,7 +1072,7 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">Configuration Tab</div>
+                                    <div class="font-semibold text-primary-500 mb-2">Configuration Tab</div>
                                     <ul class="space-y-1 list-disc list-inside">
                                         <li>Adjust retry counts per operation type</li>
                                         <li>Configure delays and timeouts</li>
@@ -1081,7 +1080,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">Monitoring Tab</div>
+                                    <div class="font-semibold text-primary-500 mb-2">Monitoring Tab</div>
                                     <ul class="space-y-1 list-disc list-inside">
                                         <li>View active retry operations</li>
                                         <li>Monitor circuit breaker states</li>
@@ -1125,7 +1124,7 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Overview Cards
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1135,7 +1134,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Interactive Charts
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1157,7 +1156,7 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Library Growth
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1167,7 +1166,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         API Usage
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1177,7 +1176,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Performance
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1217,7 +1216,7 @@
                             </p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Resolution Detection
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1229,7 +1228,7 @@
                                     </ul>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Feature Detection
                                     </div>
                                     <ul class="space-y-1 list-disc list-inside">
@@ -1248,7 +1247,7 @@
                             </h3>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Top Networks
                                     </div>
                                     <p class="text-plex-light">
@@ -1256,7 +1255,7 @@
                                     </p>
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-emerald-500 mb-2">
+                                    <div class="font-semibold text-primary-500 mb-2">
                                         Top Genres
                                     </div>
                                     <p class="text-plex-light">

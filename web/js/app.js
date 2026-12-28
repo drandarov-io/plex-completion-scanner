@@ -251,7 +251,7 @@
         // Previous button
         paginationHTML += `
             <button data-page="${state.currentPage - 1}" 
-                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-primary-500 hover:to-primary-700 hover:text-white transition ${state.currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}" 
+                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition ${state.currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}"
                     ${state.currentPage === 1 ? 'disabled' : ''}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -271,7 +271,7 @@
         
         if (startPage > 1) {
             paginationHTML += `
-                <button data-page="1" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-primary-500 hover:to-primary-700 hover:text-white transition">1</button>
+                <button data-page="1" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">1</button>
                 ${startPage > 2 ? '<span class="text-plex-light px-2">...</span>' : ''}
             `;
         }
@@ -279,7 +279,8 @@
         for (let i = startPage; i <= endPage; i++) {
             paginationHTML += `
                 <button data-page="${i}" 
-                        class="page-btn px-3 py-2 rounded-lg ${i === state.currentPage ? 'bg-gradient-to-r from-primary-500 to-primary-700 text-white' : 'bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-primary-500 hover:to-primary-700 hover:text-white'} transition">
+                        ${i === state.currentPage ? 'aria-current="page"' : ''}
+                        class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">
                     ${i}
                 </button>
             `;
@@ -288,14 +289,14 @@
         if (endPage < state.totalPages) {
             paginationHTML += `
                 ${endPage < state.totalPages - 1 ? '<span class="text-plex-light px-2">...</span>' : ''}
-                <button data-page="${state.totalPages}" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-primary-500 hover:to-primary-700 hover:text-white transition">${state.totalPages}</button>
+                <button data-page="${state.totalPages}" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">${state.totalPages}</button>
             `;
         }
         
         // Next button
         paginationHTML += `
             <button data-page="${state.currentPage + 1}" 
-                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-primary-500 hover:to-primary-700 hover:text-white transition ${state.currentPage === state.totalPages ? 'opacity-50 cursor-not-allowed' : ''}" 
+                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition ${state.currentPage === state.totalPages ? 'opacity-50 cursor-not-allowed' : ''}"
                     ${state.currentPage === state.totalPages ? 'disabled' : ''}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -445,7 +446,7 @@
         if (scanText) scanText.textContent = 'Stop';
         if (scanTextShort) scanTextShort.textContent = 'Stop';
         if (scanBtn) {
-            scanBtn.classList.remove('plex-button');
+            scanBtn.classList.remove('btn-primary');
             scanBtn.classList.add('bg-red-600', 'text-white', 'hover:bg-red-700');
         }
         
@@ -459,7 +460,7 @@
             if (scanText) scanText.textContent = 'Scan Library';
             if (scanTextShort) scanTextShort.textContent = 'Scan';
             if (scanBtn) {
-                scanBtn.classList.add('plex-button');
+                scanBtn.classList.add('btn-primary');
                 scanBtn.classList.remove('bg-red-600', 'text-white', 'hover:bg-red-700');
                 scanBtn.disabled = false;
             }
@@ -819,7 +820,7 @@
                 
                 <div class="mt-4 pt-4 border-t border-plex-gray">
                     <div class="flex space-x-2">
-                        <button data-action="analyze" data-series-id="${series.id}" class="series-analyze-btn flex-1 py-2 px-3 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-lg font-semibold text-sm hover:from-primary-600 hover:to-primary-800 transition shadow-md flex items-center justify-center space-x-1" title="Analyze for missing episodes">
+                        <button data-action="analyze" data-series-id="${series.id}" class="series-analyze-btn btn-primary flex-1 py-2 px-3 rounded-lg text-sm flex items-center justify-center space-x-1" title="Analyze for missing episodes">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                             </svg>
@@ -878,7 +879,7 @@
         if (button) {
             const originalContent = button.innerHTML;
             button.innerHTML = `
-                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-plex-dark mx-auto"></div>
+                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-current mx-auto"></div>
             `;
             button.disabled = true;
             
@@ -1348,7 +1349,7 @@
         if (/^\d+$/.test(tmdb)) links.push(['TMDb', `https://www.themoviedb.org/tv/${tmdb}`]);
         if (/^\d+$/.test(tvdb)) links.push(['TheTVDB', `https://thetvdb.com/dereferrer/series/${tvdb}`]);
         if (/^tt\d+$/.test(imdb)) links.push(['IMDb', `https://www.imdb.com/title/${imdb}/`]);
-        return links.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-300 hover:underline">${label} ↗</a>`).join('');
+        return links.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary-400 hover:underline">${label} ↗</a>`).join('');
     }
 
     // Keep continuous runs compact, without implying that gaps in a run are present.
@@ -1677,7 +1678,7 @@
                 
                 <div class="flex space-x-3">
                     <button data-action="analyze-all-series" data-force="true" 
-                            class="flex-1 py-3 px-4 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-lg font-semibold hover:bg-opacity-90 transition flex items-center justify-center">
+                            class="btn-primary flex-1 py-3 px-4 rounded-lg flex items-center justify-center">
                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
@@ -1798,7 +1799,7 @@
                     
                     <div class="flex space-x-3">
                         <button data-action="close-and-run" data-function="openSettings" 
-                                class="flex-1 py-3 px-4 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-lg font-semibold hover:bg-opacity-90 transition">
+                                class="btn-primary flex-1 py-3 px-4 rounded-lg">
                             Go to Settings
                         </button>
                         <button data-action="close"
@@ -1847,8 +1848,8 @@
                 </svg>
                 <span>Stop Analysis</span>
             `;
-            analyzeBtnMain.classList.remove('bg-warning', 'hover:bg-amber-600');
-            analyzeBtnMain.classList.add('bg-red-600', 'hover:bg-red-700');
+            analyzeBtnMain.classList.remove('btn-primary');
+            analyzeBtnMain.classList.add('bg-red-600', 'text-white', 'hover:bg-red-700');
         }
         
         // Show progress container
@@ -1933,8 +1934,8 @@
                 </svg>
                 <span>Analyze All</span>
             `;
-            analyzeBtnRestore.classList.add('bg-warning', 'hover:bg-amber-600');
-            analyzeBtnRestore.classList.remove('bg-red-600', 'hover:bg-red-700');
+            analyzeBtnRestore.classList.add('btn-primary');
+            analyzeBtnRestore.classList.remove('bg-red-600', 'text-white', 'hover:bg-red-700');
         }
 
         calculateStats();
@@ -2057,7 +2058,7 @@
                                         <div class="flex items-center ml-3">
                                             <span class="status-indicator ${dbData.foundPaths?.includes(path) ? 'bg-green-500' : 'bg-red-500'} w-2 h-2 rounded-full"></span>
                                             ${dbData.foundPaths?.includes(path) ? 
-                                                '<button class="ml-2 px-2 py-1 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded text-xs use-path-btn" data-path="' + path + '">Use</button>' : 
+                                                '<button class="btn-primary ml-2 px-2 py-1 rounded text-xs use-path-btn" data-path="' + path + '">Use</button>' :
                                                 '<span class="ml-2 text-xs text-red-400">Not Found</span>'
                                             }
                                         </div>

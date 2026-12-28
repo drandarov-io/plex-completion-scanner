@@ -1,3 +1,5 @@
+import './accent.js';
+
 document.getElementById('close').onclick = () => window.close();
 // Smooth scrolling for navigation
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -24,9 +26,6 @@ window.addEventListener('scroll', () => {
     });
 
     navItems.forEach(item => {
-        item.classList.remove('text-emerald-500');
-        if (item.getAttribute('href') === `#${current}`) {
-            item.classList.add('text-emerald-500');
-        }
+        item.classList.toggle('text-primary-500', item.getAttribute('href') === `#${current}`);
     });
 });

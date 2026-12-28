@@ -242,7 +242,7 @@ class WebSocketClient {
             indicator.innerHTML = `
                 <div id="ws-status-dot" class="w-3 h-3 rounded-full bg-gray-500"></div>
                 <span id="ws-status-text" class="text-xs text-plex-light">Connecting...</span>
-                <div id="ws-tasks-count" class="hidden ml-2 px-2 py-1 bg-primary-600 rounded text-xs text-plex-dark font-semibold">0</div>
+                <div id="ws-tasks-count" class="hidden ml-2 px-2 py-1 bg-primary-600 rounded text-xs text-on-accent font-semibold">0</div>
             `;
             document.body.appendChild(indicator);
         }

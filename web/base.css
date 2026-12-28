@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+    --accent: rgb(var(--accent-rgb));
+    --accent-text: rgb(var(--accent-readable));
+    --accent-light: color-mix(in srgb, var(--accent-text) 80%, white);
+    accent-color: var(--accent);
+}

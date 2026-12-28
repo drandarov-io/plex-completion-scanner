@@ -123,7 +123,7 @@ class RetrySettingsUI {
                                 <div class="flex justify-between items-center">
                                     <h3 class="text-lg font-semibold text-plex-white">API Health Status</h3>
                                     <button data-action="run-health-check" 
-                                        class="bg-primary-600 text-plex-dark px-4 py-2 rounded-lg font-semibold hover:bg-warning transition">
+                                        class="btn-primary px-4 py-2 rounded-lg">
                                         Run Health Check
                                     </button>
                                 </div>
@@ -147,7 +147,7 @@ class RetrySettingsUI {
                                 Reset to Defaults
                             </button>
                             <button data-action="close-retry-settings" 
-                                class="px-6 py-2 bg-primary-600 text-plex-dark rounded-lg font-semibold hover:bg-warning transition">
+                                class="btn-primary px-6 py-2 rounded-lg">
                                 Close
                             </button>
                         </div>
@@ -209,18 +209,10 @@ class RetrySettingsUI {
             }
         });
 
-        // Auto-save configuration changes
-        document.addEventListener('input', (e) => {
-            if (e.target.id && e.target.id.includes('-')) {
-                this.debounce(() => this.saveConfiguration(), 1000);
-            }
-        });
-
-        document.addEventListener('change', (e) => {
-            if (e.target.id && e.target.id.includes('-')) {
-                this.saveConfiguration();
-            }
-        });
+        // Other settings must not save the hidden retry form.
+        const configuration = document.getElementById('retry-tab-configuration');
+        configuration.addEventListener('input', () => this.debounce(() => this.saveConfiguration(), 1000));
+        configuration.addEventListener('change', () => this.saveConfiguration());
     }
 
     switchTab(tabName) {

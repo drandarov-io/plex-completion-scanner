@@ -1,4 +1,5 @@
 import Chart from 'chart.js/auto';
+import './accent.js';
 import './base-path.js';
 document.getElementById('refresh').onclick = refreshData;
 document.getElementById('reset').onclick = resetMetrics;
