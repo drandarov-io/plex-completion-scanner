@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+
+- Build the image on the official Node.js 26 Alpine base and run the tests on Node.js 26.
+- Publish the image tags `3`, `3.0` and `latest` besides the exact version, so Docker and TrueNAS can follow a major version. Builds of the main branch are published as `edge`.
+- Document the published images, their tags and the TrueNAS Scale setup.
+- Keep npm packages, GitHub Actions and the base image up to date through one monthly pull request, and publish dependency-only releases automatically.
+
 ## 3.0.1
 
 - Rename the Home Assistant app slug to `plex-completion-scanner` and the integration domain to `plex_completion_scanner`. Reinstall the app and add the integration again.
