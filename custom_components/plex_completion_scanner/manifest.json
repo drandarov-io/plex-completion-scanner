@@ -1,5 +1,5 @@
 {
-  "domain": "series_complete",
+  "domain": "plex_completion_scanner",
   "name": "Plex Completion Scanner",
   "after_dependencies": ["hassio"],
   "codeowners": ["@drandarov-io"],

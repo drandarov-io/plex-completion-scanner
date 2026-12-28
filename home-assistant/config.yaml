@@ -1,7 +1,7 @@
 name: "Plex Completion Scanner"
 description: "Analyze your Plex TV library for missing episodes"
 version: "3.0.0"
-slug: "series-complete-plex"
+slug: "plex-completion-scanner"
 url: "https://github.com/drandarov-io/plex-completion-scanner"
 image: "ghcr.io/drandarov-io/plex-completion-scanner-{arch}"
 stage: stable
@@ -10,8 +10,6 @@ homeassistant: "2024.1.0"
 arch:
   - amd64
   - aarch64
-  - armv7
-init: false
 startup: application
 boot: auto
 ingress: true
@@ -31,6 +29,6 @@ schema:
   thetvdb_api_key: password?
   thetvdb_pin: password?
 discovery:
-  - series_complete
+  - plex_completion_scanner
 map:
   - data:rw

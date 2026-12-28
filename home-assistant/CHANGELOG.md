@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Rename the Home Assistant app slug to `plex-completion-scanner` and the integration domain to `plex_completion_scanner`. Reinstall the app and add the integration again.
+- Build one image from the official Node.js 24 Alpine base for Docker, TrueNAS and Home Assistant. The scanner announces itself to Supervisor directly.
+
 ## 3.0.0
 
 - Compare aired episodes by season and episode number. Report missing specials separately and flag uncertain numbering for review.

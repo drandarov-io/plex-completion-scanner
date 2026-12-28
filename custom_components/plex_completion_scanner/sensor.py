@@ -1,4 +1,4 @@
-"""Sensor platform for Series Complete."""
+"""Sensor platform for Plex Completion Scanner."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -15,18 +15,18 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import SeriesCompleteConfigEntry, SeriesCompleteCoordinator
+from .coordinator import PlexCompletionScannerConfigEntry, PlexCompletionScannerCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
-class SeriesCompleteSensorDescription(SensorEntityDescription):
-    """Describe a Series Complete sensor."""
+class PlexCompletionScannerSensorDescription(SensorEntityDescription):
+    """Describe a Plex Completion Scanner sensor."""
 
     value_fn: Callable[[dict[str, Any]], Any]
 
 
-SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
-    SeriesCompleteSensorDescription(
+SENSORS: tuple[PlexCompletionScannerSensorDescription, ...] = (
+    PlexCompletionScannerSensorDescription(
         key="total",
         translation_key="total_series",
         native_unit_of_measurement="series",
@@ -34,7 +34,7 @@ SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
         icon="mdi:television",
         value_fn=lambda data: data.get("total", 0),
     ),
-    SeriesCompleteSensorDescription(
+    PlexCompletionScannerSensorDescription(
         key="complete",
         translation_key="complete_series",
         native_unit_of_measurement="series",
@@ -42,7 +42,7 @@ SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
         icon="mdi:check-circle",
         value_fn=lambda data: data.get("complete", 0),
     ),
-    SeriesCompleteSensorDescription(
+    PlexCompletionScannerSensorDescription(
         key="incomplete",
         translation_key="incomplete_series",
         native_unit_of_measurement="series",
@@ -50,7 +50,7 @@ SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
         icon="mdi:alert-circle",
         value_fn=lambda data: data.get("incomplete", 0),
     ),
-    SeriesCompleteSensorDescription(
+    PlexCompletionScannerSensorDescription(
         key="critical",
         translation_key="critical_series",
         native_unit_of_measurement="series",
@@ -58,7 +58,7 @@ SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
         icon="mdi:alert",
         value_fn=lambda data: data.get("critical", 0),
     ),
-    SeriesCompleteSensorDescription(
+    PlexCompletionScannerSensorDescription(
         key="completion",
         translation_key="completion_rate",
         native_unit_of_measurement="%",
@@ -71,28 +71,28 @@ SENSORS: tuple[SeriesCompleteSensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: SeriesCompleteConfigEntry,
+    entry: PlexCompletionScannerConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Series Complete sensors from a config entry."""
-    coordinator: SeriesCompleteCoordinator = entry.runtime_data
+    """Set up Plex Completion Scanner sensors from a config entry."""
+    coordinator: PlexCompletionScannerCoordinator = entry.runtime_data
     async_add_entities(
-        SeriesCompleteSensor(coordinator, description) for description in SENSORS
+        PlexCompletionScannerSensor(coordinator, description) for description in SENSORS
     )
 
 
-class SeriesCompleteSensor(
-    CoordinatorEntity[SeriesCompleteCoordinator], SensorEntity
+class PlexCompletionScannerSensor(
+    CoordinatorEntity[PlexCompletionScannerCoordinator], SensorEntity
 ):
-    """Representation of a Series Complete sensor."""
+    """Representation of a Plex Completion Scanner sensor."""
 
-    entity_description: SeriesCompleteSensorDescription
+    entity_description: PlexCompletionScannerSensorDescription
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: SeriesCompleteCoordinator,
-        description: SeriesCompleteSensorDescription,
+        coordinator: PlexCompletionScannerCoordinator,
+        description: PlexCompletionScannerSensorDescription,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
@@ -104,7 +104,7 @@ class SeriesCompleteSensor(
             "identifiers": {(DOMAIN, coordinator.config_entry.entry_id)},
             "name": "Plex Completion Scanner",
             "manufacturer": "drandarov-io",
-            "model": "Series Complete",
+            "model": "Plex Completion Scanner",
             "sw_version": "3.0.0",
             "configuration_url": f"http://{coordinator._host}:{coordinator._port}",
         }

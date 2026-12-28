@@ -43,10 +43,10 @@ See [.env.example](../.env.example) for optional overrides. `PORT` must be an in
 
 ## Docker
 
-Build from the repository root so the image contains the checked-out source. The default base targets AMD64. For another architecture, use its `BUILD_FROM` value from [build.yaml](../series-complete-plex/build.yaml) and the corresponding Docker platform.
+Build from the repository root so the image contains the checked-out source. Docker builds for the host architecture; add `--platform linux/amd64` or `--platform linux/arm64` to target the other one.
 
 ```sh
-docker build -f series-complete-plex/Dockerfile -t plex-completion-scanner .
+docker build -t plex-completion-scanner .
 docker run --rm -p 127.0.0.1:3000:3000 -v plex-scanner-data:/data plex-completion-scanner
 ```
 
@@ -54,6 +54,6 @@ Configure the Plex HTTP API in the browser. This image omits SQLite. `/data` per
 
 ## Home Assistant
 
-Add `https://github.com/drandarov-io/plex-completion-scanner` to the app store repositories. Install Plex Completion Scanner and configure Plex, TMDb and TheTVDB through Supervisor. Open it through ingress. See [app documentation](../series-complete-plex/DOCS.md) for sensor setup and discovery.
+Add `https://github.com/drandarov-io/plex-completion-scanner` to the app store repositories. Install Plex Completion Scanner and configure Plex, TMDb and TheTVDB through Supervisor. Open it through ingress. See [app documentation](../home-assistant/DOCS.md) for sensor setup and discovery.
 
-For the optional integration, add the same URL to HACS as an integration repository. Restart Home Assistant after installation and add Plex Completion Scanner under Devices & Services. The existing `series_complete` domain and `series-complete-plex` app slug are retained.
+For the optional integration, add the same URL to HACS as an integration repository. Restart Home Assistant after installation and add Plex Completion Scanner under Devices & Services. The app slug is `plex-completion-scanner` and the integration domain `plex_completion_scanner`. Installations from 3.0.0 or earlier used `series-complete-plex` and `series_complete`; reinstall the app and add the integration again.

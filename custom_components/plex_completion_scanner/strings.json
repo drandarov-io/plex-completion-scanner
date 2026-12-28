@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Plex Completion Scanner",
-        "description": "Connect to your Series Complete app or standalone instance.",
+        "description": "Connect to your Plex Completion Scanner app or standalone instance.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -16,7 +16,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect to Series Complete. Check the host and port."
+      "cannot_connect": "Cannot connect to Plex Completion Scanner. Check the host and port."
     },
     "abort": {
       "already_configured": "This instance is already configured."

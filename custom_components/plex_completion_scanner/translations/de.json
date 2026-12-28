@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Plex Completion Scanner",
-        "description": "Verbinde dich mit deiner Series Complete App oder einer Standalone-Instanz.",
+        "description": "Verbinde dich mit deiner Plex Completion Scanner App oder einer Standalone-Instanz.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -16,7 +16,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zu Series Complete nicht moeglich. Pruefe Host und Port."
+      "cannot_connect": "Verbindung zu Plex Completion Scanner nicht moeglich. Pruefe Host und Port."
     },
     "abort": {
       "already_configured": "Diese Instanz ist bereits konfiguriert."

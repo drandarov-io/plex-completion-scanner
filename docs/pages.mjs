@@ -6,7 +6,7 @@ import { normalizePath } from 'vite';
 export const sitePages = {
     'index.html': ['User guide', 'docs/GUIDE.md'],
     'install.html': ['Installation', 'docs/INSTALL.md'],
-    'home-assistant.html': ['Home Assistant', 'series-complete-plex/DOCS.md'],
+    'home-assistant.html': ['Home Assistant', 'home-assistant/DOCS.md'],
     'security.html': ['Security', 'SECURITY.md']
 };
 

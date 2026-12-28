@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator for Series Complete."""
+"""DataUpdateCoordinator for Plex Completion Scanner."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -20,18 +20,18 @@ from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-SeriesCompleteConfigEntry: TypeAlias = ConfigEntry
+PlexCompletionScannerConfigEntry: TypeAlias = ConfigEntry
 
 
-class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Coordinator to fetch data from the Series Complete API."""
+class PlexCompletionScannerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Coordinator to fetch data from the Plex Completion Scanner API."""
 
-    config_entry: SeriesCompleteConfigEntry
+    config_entry: PlexCompletionScannerConfigEntry
 
     def __init__(
         self,
         hass: HomeAssistant,
-        config_entry: SeriesCompleteConfigEntry,
+        config_entry: PlexCompletionScannerConfigEntry,
     ) -> None:
         """Initialize the coordinator."""
         self._host = config_entry.data[CONF_HOST]
@@ -50,7 +50,7 @@ class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch series data from the Series Complete API."""
+        """Fetch series data from the Plex Completion Scanner API."""
         session = async_get_clientsession(self.hass)
         data: dict[str, Any] = {
             "total": 0,
@@ -73,14 +73,14 @@ class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # rather than silently reporting zeros (the v2.6.7 symptom).
                 if resp.status != 200:
                     raise UpdateFailed(
-                        f"Series Complete API returned HTTP {resp.status}"
+                        f"Plex Completion Scanner API returned HTTP {resp.status}"
                     )
 
                 try:
                     result = await resp.json()
                 except (aiohttp.ContentTypeError, ValueError) as err:
                     raise UpdateFailed(
-                        f"Invalid JSON from Series Complete: {err}"
+                        f"Invalid JSON from Plex Completion Scanner: {err}"
                     ) from err
 
                 series_list = result if isinstance(result, list) else []
@@ -110,11 +110,11 @@ class SeriesCompleteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         except aiohttp.ClientError as err:
             raise UpdateFailed(
-                f"Error communicating with Series Complete: {err}"
+                f"Error communicating with Plex Completion Scanner: {err}"
             ) from err
         except TimeoutError as err:
             raise UpdateFailed(
-                f"Timeout communicating with Series Complete: {err}"
+                f"Timeout communicating with Plex Completion Scanner: {err}"
             ) from err
 
         return data

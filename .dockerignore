@@ -17,7 +17,6 @@
 !web/public/icon.png
 !web/favicon.ico
 !web/favicon.svg
-!series-complete-plex/run.sh
 **/node_modules
 **/.env*
 **/config.local.json

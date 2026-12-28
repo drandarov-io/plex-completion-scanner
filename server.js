@@ -1104,12 +1104,34 @@ async function serveFrontend(server) {
     app.use(express.static(dist));
 }
 
+// Announce the app to Supervisor so the Home Assistant integration can set itself up
+async function announceToSupervisor() {
+    const token = process.env.SUPERVISOR_TOKEN;
+    if (!token) {
+        console.warn('Supervisor token unavailable; automatic discovery cannot run.');
+        return;
+    }
+    try {
+        const response = await fetch('http://supervisor/discovery', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ service: 'plex_completion_scanner', config: { host: os.hostname(), port } }),
+            signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        console.log('Discovery sent to Home Assistant');
+    } catch (error) {
+        console.warn(`Discovery send failed (integration may not be installed yet): ${error.message}`);
+    }
+}
+
 function listen(server) {
     const host = isHomeAssistant() || process.env.SCANNER_CONTAINER === 'true' ? '0.0.0.0' : 'localhost';
     server.listen(port, host, async () => {
         const { address, family } = server.address();
         const url = `http://${family === 'IPv6' ? `[${address}]` : address}:${port}`;
         console.log(`Plex Completion Scanner listening on ${url} (${process.env.NODE_ENV})`);
+        if (isHomeAssistant()) await announceToSupervisor();
         if (process.platform === 'win32' && !development && host === 'localhost') {
             try {
                 const { default: open } = await import('open');

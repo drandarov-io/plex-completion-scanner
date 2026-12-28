@@ -63,7 +63,7 @@ You can optionally install a HACS integration that adds Home Assistant sensors f
 After restart, go to **Settings** > **Devices & Services**:
 
 - **Auto-detected**: If the app is running, HA will show a notification "New device discovered". Click **Configure** and confirm.
-- **Manual setup**: Click **+ Add Integration**, search "Series Complete", and enter:
+- **Manual setup**: Click **+ Add Integration**, search "Plex Completion Scanner", and enter:
   - **Host**: Check the app's Settings menu under "HACS Integration" for your hostname, or enter `192.168.x.x` (if standalone)
   - **Port**: `3000`
 

@@ -1,4 +1,4 @@
-"""Config flow for Series Complete integration."""
+"""Config flow for Plex Completion Scanner integration."""
 from __future__ import annotations
 
 import logging
@@ -21,19 +21,18 @@ from .const import DEFAULT_HOST, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL, DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 ADDON_PORT = 3000
-ADDON_SLUG = "series-complete-plex"
+ADDON_SLUG = "plex-completion-scanner"
 # Third-party HA apps get a hash-based hostname: {sha1(repo_url)[:8]}-{slug}
 ADDON_HASH_PREFIX = "07acb20b"
 FALLBACK_HOSTNAMES = [
     f"{ADDON_HASH_PREFIX}-{ADDON_SLUG}",
-    f"e81ba94f-{ADDON_SLUG}",
     f"local-{ADDON_SLUG}",
     ADDON_SLUG,
 ]
 
 
-class SeriesCompleteConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Series Complete."""
+class PlexCompletionScannerConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Plex Completion Scanner."""
 
     VERSION = 1
 
@@ -101,7 +100,7 @@ class SeriesCompleteConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
 
                 return self.async_create_entry(
-                    title=f"Series Complete ({host}:{port})",
+                    title=f"Plex Completion Scanner ({host}:{port})",
                     data={
                         CONF_HOST: host,
                         CONF_PORT: port,
@@ -132,7 +131,7 @@ class SeriesCompleteConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def _validate_connection(self, host: str, port: int) -> bool:
-        """Test connection to the Series Complete API."""
+        """Test connection to the Plex Completion Scanner API."""
         session = async_get_clientsession(self.hass)
         try:
             async with session.get(
