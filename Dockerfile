@@ -1,6 +1,6 @@
 # Build browser assets natively even when targeting an emulated architecture.
 # The production dependencies are plain JavaScript, and the app reads Plex over HTTP without SQLite.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -10,7 +10,7 @@ COPY web/ web/
 RUN npm run build && npm prune --omit=dev --omit=optional
 
 # One image serves Docker, TrueNAS and Home Assistant, which reads the io.hass labels.
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ARG BUILD_ARCH BUILD_VERSION
 WORKDIR /app
 COPY --from=build /app/node_modules node_modules/
