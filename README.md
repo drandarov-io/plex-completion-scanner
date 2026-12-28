@@ -3,6 +3,7 @@
 [![Latest release](https://img.shields.io/github/v/release/drandarov-io/plex-completion-scanner?label=release&color=18794e)](https://github.com/drandarov-io/plex-completion-scanner/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/drandarov-io/plex-completion-scanner/validate.yaml?branch=main&label=CI)](https://github.com/drandarov-io/plex-completion-scanner/actions/workflows/validate.yaml)
 [![Docker builds](https://img.shields.io/github/actions/workflow/status/drandarov-io/plex-completion-scanner/build.yaml?branch=main&label=Docker&logo=docker&logoColor=white)](https://github.com/drandarov-io/plex-completion-scanner/actions/workflows/build.yaml)
+[![Documentation](https://img.shields.io/badge/docs-user%20guide-e5a00d)](https://d7v.io/h/docs/plex-completion-scanner/)
 [![Node.js 22.13 or newer](https://img.shields.io/badge/Node.js-22.13%2B-2463eb)](https://nodejs.org/en/download)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-app-0078d4)](series-complete-plex/README.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7357b8)](LICENSE)
@@ -52,7 +53,7 @@ See [installation and configuration](docs/INSTALL.md), [Home Assistant app setti
 
 ## Documentation
 
-Open **Settings > User Guide** in the scanner or read the [user guide](docs/GUIDE.md). The [installation guide](docs/INSTALL.md), [Home Assistant guide](series-complete-plex/DOCS.md) and [security notes](SECURITY.md) also work as standalone Markdown.
+Read the [hosted documentation](https://d7v.io/h/docs/plex-completion-scanner/), open **Settings > User Guide** in the scanner or read the [user guide](docs/GUIDE.md). The [installation guide](docs/INSTALL.md), [Home Assistant guide](series-complete-plex/DOCS.md) and [security notes](SECURITY.md) also work as standalone Markdown.
 
 After `npm ci`, run `npm run build:docs` to generate the four HTML pages in `build/docs/`. Publish that folder's contents together, including `assets/`, at the root of a static host or under a subpath. The site does not need a scanner server or access to Plex.
 
