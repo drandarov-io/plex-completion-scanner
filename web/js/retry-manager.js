@@ -110,6 +110,10 @@ class RetryManager {
                 return result;
                 
             } catch (error) {
+                if (context.signal?.aborted) {
+                    this.activeRetries.delete(operationId);
+                    throw context.signal.reason;
+                }
                 lastError = error;
                 attempt++;
                 
@@ -148,12 +152,17 @@ class RetryManager {
     async withTimeout(promise, timeoutMs) {
         if (!timeoutMs) return promise;
         
-        return Promise.race([
-            promise,
-            new Promise((_, reject) => {
-                setTimeout(() => reject(new Error('Operation timeout')), timeoutMs);
-            })
-        ]);
+        let timer;
+        try {
+            return await Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new Error('Operation timeout')), timeoutMs);
+                })
+            ]);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     calculateDelay(attempt, config) {

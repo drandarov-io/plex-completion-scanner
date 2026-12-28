@@ -57,7 +57,11 @@ class ConfigService {
             try {
                 saved = JSON.parse(await fs.readFile(this.configPath, 'utf8'));
             } catch (error) {
-                if (error instanceof SyntaxError) throw new Error('Invalid JSON in scanner configuration');
+                if (error instanceof SyntaxError) {
+                    // Parser messages can contain configuration values.
+                    error.message = 'Invalid JSON in scanner configuration';
+                    throw error;
+                }
                 if (error.code !== 'ENOENT' || this.config) throw error;
                 saved = {};
                 if (!this.ha) await this.write(withDefaults(saved));

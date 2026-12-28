@@ -1,6 +1,5 @@
 // Input Validation Middleware using express-validator
 const { body, query, param, validationResult } = require('express-validator');
-const path = require('path');
 
 /**
  * Handle validation errors
@@ -113,7 +112,6 @@ const validateSeriesAnalysis = [
         .isString()
         .isLength({ min: 1, max: 200 })
         .trim()
-        .escape()
         .withMessage('Series title must be a non-empty string under 200 characters'),
         
     body('series.year')

@@ -25,10 +25,14 @@ class WebSocketService {
       return;
     }
 
-    this.wss = new WebSocket.Server({
-      server,
-      path: '/ws',
-      clientTracking: true
+    this.wss = new WebSocket.Server({ noServer: true });
+    server.on('upgrade', (req, socket, head) => {
+      // Vite handles its own hot reload connections on the same server.
+      if (req.url.split('?')[0] !== '/ws') {
+        if (process.env.NODE_ENV !== 'development') socket.destroy();
+        return;
+      }
+      this.wss.handleUpgrade(req, socket, head, ws => this.wss.emit('connection', ws, req));
     });
 
     this.wss.on('connection', (ws, req) => this._handleConnection(ws, req));
@@ -108,12 +112,13 @@ class WebSocketService {
       case 'ping':
         this._sendToClient(clientId, { type: 'pong', timestamp: new Date().toISOString() });
         break;
-      case 'subscribe':
+      case 'subscribe': {
         const client = this.clients.get(clientId);
         if (client) {
           client.subscriptions = data.events || [];
         }
         break;
+      }
       default:
         console.log(`[WebSocket] Unknown message type: ${data.type}`);
     }

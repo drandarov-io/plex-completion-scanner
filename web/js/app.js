@@ -1,4 +1,4 @@
-// Series Complete for Plex - Modern Plex-Style App
+// Plex Completion Scanner - Modern Plex-Style App
 (function() {
     'use strict';
     
@@ -31,26 +31,17 @@
 
     document.addEventListener('DOMContentLoaded', init);
 
-    // Debounce function for performance
-    function debounce(func, wait) {
-        let timeout;
-        return function(...args) {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => func.apply(this, args), wait);
-        };
-    }
-    
     function init() {
-        console.log('Series Complete for Plex initialized');
+        console.log('Plex Completion Scanner initialized');
         
-        // Dynamic button handler (close-modal is handled globally by button-fix.js)
+        // Dynamic button handler (close-modal is handled globally by actions.js)
         document.addEventListener('click', function(e) {
             // Handle dynamic analyze series buttons
             const analyzeBtn = e.target.closest('[data-action="analyze-series"]');
             if (analyzeBtn) {
                 const seriesId = analyzeBtn.dataset.seriesId;
                 if (seriesId) {
-                    analyzeSeries(parseInt(seriesId));
+                    window.analyzeSeries(parseInt(seriesId));
                 }
             }
             
@@ -59,7 +50,7 @@
             if (analyzeModalBtn) {
                 const seriesId = analyzeModalBtn.dataset.seriesId;
                 if (seriesId) {
-                    showDetails(parseInt(seriesId), true);
+                    window.showDetails(parseInt(seriesId), true);
                 }
             }
             
@@ -69,7 +60,7 @@
                 const seriesId = toggleSeasonBtn.dataset.seriesId;
                 const seasonNum = toggleSeasonBtn.dataset.season;
                 if (seriesId && seasonNum) {
-                    toggleSeason(parseInt(seriesId), parseInt(seasonNum));
+                    window.toggleSeason(parseInt(seriesId), parseInt(seasonNum));
                 }
             }
             
@@ -84,27 +75,16 @@
             }
         });
         
-        // Global test function for console debugging
-        window.testScanButton = function() {
-            console.log('[Test] Testing scan button manually...');
-            const btn = document.getElementById('scan-library-btn');
-            console.log('[Test] Button found:', btn);
-            if (btn) {
-                console.log('[Test] Triggering click...');
-                btn.click();
-            }
-        };
-        
         // Attach all event listeners properly
         attachEventListeners();
         
-        loadFromCache(); // Load cached series on page load
+        window.loadFromCache(); // Load cached series on page load
         updateUI();
 
         // If no cached series found, auto-load from database
         if (state.series.length === 0) {
             console.log('[Init] No cache found, auto-loading from database...');
-            loadDatabase();
+            window.loadDatabase();
         }
 
         // Debounced resize handler
@@ -131,12 +111,12 @@
             // Ctrl/Cmd + S = Scan Library
             if ((e.ctrlKey || e.metaKey) && e.key === 's') {
                 e.preventDefault();
-                handleScanLibrary();
+                window.handleScanLibrary();
             }
             // Ctrl/Cmd + A = Analyze All
             else if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
                 e.preventDefault();
-                analyzeAllSeriesMain();
+                window.analyzeAllSeriesMain();
             }
             // Ctrl/Cmd + F = Focus Search
             else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
@@ -147,12 +127,12 @@
             // Ctrl/Cmd + E = Export PDF
             else if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
                 e.preventDefault();
-                exportMissingEpisodes();
+                window.exportMissingEpisodes();
             }
             // Ctrl/Cmd + , = Settings
             else if ((e.ctrlKey || e.metaKey) && e.key === ',') {
                 e.preventDefault();
-                openSettings();
+                window.openSettings();
             }
             // Esc = Close modals (skip hidden panels and persistent elements)
             else if (e.key === 'Escape') {
@@ -337,7 +317,7 @@
             btn.addEventListener('click', () => {
                 const page = parseInt(btn.getAttribute('data-page'));
                 if (!isNaN(page)) {
-                    changePage(page);
+                    window.changePage(page);
                 }
             });
         });
@@ -370,17 +350,17 @@
             searchInput.addEventListener('input', debounce(handleSearch, 300));
         }
 
-        document.getElementById('scan-library-btn').addEventListener('click', handleScanLibrary);
-        document.getElementById('settings-btn').addEventListener('click', openSettings);
+        document.getElementById('scan-library-btn').addEventListener('click', window.handleScanLibrary);
+        document.getElementById('settings-btn').addEventListener('click', window.openSettings);
         document.getElementById('insights-btn').addEventListener('click', () => window.statisticsManager.openAnalytics());
         const analyzeBtn = document.getElementById('analyze-all-btn');
         if (analyzeBtn) {
-            analyzeBtn.addEventListener('click', () => checkApiKeysAndAnalyze());
+            analyzeBtn.addEventListener('click', () => window.checkApiKeysAndAnalyze());
         }
 
         const refreshBtn = document.getElementById('refresh-cache-btn');
         if (refreshBtn) {
-            refreshBtn.addEventListener('click', refreshFromCache);
+            refreshBtn.addEventListener('click', window.refreshFromCache);
         }
 
         // Advanced search button
@@ -397,7 +377,7 @@
         document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const filter = btn.getAttribute('data-filter');
-                setFilter(filter, e);
+                window.setFilter(filter, e);
             });
         });
 
@@ -414,40 +394,33 @@
         // Sort controls
         const sortSelect = document.getElementById('sort-select');
         if (sortSelect) {
-            sortSelect.addEventListener('change', applySorting);
+            sortSelect.addEventListener('change', window.applySorting);
         }
 
         const advSortBtn = document.getElementById('advanced-sort-btn');
         if (advSortBtn) {
-            advSortBtn.addEventListener('click', toggleAdvancedSort);
+            advSortBtn.addEventListener('click', window.toggleAdvancedSort);
         }
 
         const groupBySelect = document.getElementById('group-by-select');
         if (groupBySelect) {
-            groupBySelect.addEventListener('change', applySorting);
+            groupBySelect.addEventListener('change', window.applySorting);
         }
 
         const secondarySortSelect = document.getElementById('secondary-sort-select');
         if (secondarySortSelect) {
-            secondarySortSelect.addEventListener('change', applySorting);
+            secondarySortSelect.addEventListener('change', window.applySorting);
         }
 
         const reverseSort = document.getElementById('reverse-sort');
         if (reverseSort) {
-            reverseSort.addEventListener('change', applySorting);
+            reverseSort.addEventListener('change', window.applySorting);
         }
     }
 
     // Handle scan library button click - FIXED with debounce
-    let scanInProgress = false;
     window.handleScanLibrary = async function() {
         console.log('[Scan] handleScanLibrary called!');
-        
-        // Prevent multiple simultaneous scans
-        if (scanInProgress) {
-            console.log('[Scan] already in progress, ignoring duplicate call');
-            return;
-        }
         
         // Get button elements
         const scanIcon = document.getElementById('scan-icon');
@@ -460,13 +433,9 @@
         
         if (state.isLoading) {
             // Stop the scan
-            stopLibraryScan();
-            scanInProgress = false;
+            window.stopLibraryScan();
             return;
         }
-        
-        // Mark scan as in progress
-        scanInProgress = true;
         
         // Show spinner, hide icon, change text to "Stop"
         if (scanIcon) scanIcon.classList.add('hidden');
@@ -480,7 +449,7 @@
         
         try {
             // Call the existing loadDatabase function
-            await loadDatabase();
+            await window.loadDatabase();
         } finally {
             // Always restore button state when done
             if (scanIcon) scanIcon.classList.remove('hidden');
@@ -502,7 +471,6 @@
             state.scanAbortController = null;
         }
         state.isLoading = false;
-        scanInProgress = false;  // Reset scan flag
         showLoadingOverlay(false);
         const progressContainer = document.getElementById('progress-container');
         if (progressContainer) {
@@ -519,15 +487,6 @@
             console.log('Already loading, returning');
             return;
         }
-        
-        // First try to load from cache
-        console.log('Checking cache before database load...');
-        loadFromCache();
-        if (state.series.length > 0) {
-            console.log(`Loaded ${state.series.length} series from cache, skipping database load`);
-            return;
-        }
-        console.log('No cache found, proceeding with database load...');
         
         state.isLoading = true;
         window.scanStartTime = Date.now(); // Track scan start time
@@ -587,26 +546,10 @@
                 console.log('state.filteredSeries.length:', state.filteredSeries.length);
                 
                 // Save to cache after successful scan
-                saveToCache();
+                window.saveToCache();
                 console.log('[Cache] Saved series to cache after scan');
                 
-                // Debug: Check if folders data is present
-                if (data.series.length > 0) {
-                    console.log('[4K Debug] Sample series data:', {
-                        title: data.series[0].title,
-                        folders: data.series[0].folders,
-                        hasFolders: !!data.series[0].folders,
-                        sample: data.series.slice(0, 3).map(s => ({
-                            title: s.title,
-                            folders: s.folders?.slice(0, 2)
-                        }))
-                    });
-                }
-                
-                console.log('=== CALLING FUNCTIONS ===');
                 calculateStats();
-                console.log('calculateStats() done');
-                
                 renderSeries();
                 console.log('renderSeries() done');
                 
@@ -619,7 +562,6 @@
                 document.dispatchEvent(new CustomEvent('seriesDataUpdated', {
                     detail: { series: data.series }
                 }));
-                saveToCache(); // Save to localStorage
                 updateProgressBar(100);
                 
                 // Show analyze all button if series exist
@@ -670,7 +612,6 @@
         } finally {
             state.isLoading = false;
             state.scanAbortController = null;
-            scanInProgress = false;  // Reset scan flag
             showLoadingOverlay(false);
             updateUI();
         }
@@ -797,14 +738,14 @@
                 const analyzeBtn = e.target.closest('.series-analyze-btn');
                 if (analyzeBtn) {
                     const seriesId = parseInt(analyzeBtn.getAttribute('data-series-id'));
-                    checkApiKeysAndAnalyzeSingle(seriesId);
+                    window.checkApiKeysAndAnalyzeSingle(seriesId);
                     return;
                 }
                 
                 const detailsBtn = e.target.closest('.series-details-btn');
                 if (detailsBtn) {
                     const seriesId = parseInt(detailsBtn.getAttribute('data-series-id'));
-                    showDetails(seriesId);
+                    window.showDetails(seriesId);
                     return;
                 }
             };
@@ -918,17 +859,17 @@
                 
                 if (!hasAnyKey) {
                     // Show API key warning modal
-                    showApiKeyWarning();
+                    window.showApiKeyWarning();
                     return;
                 }
             }
             
             // If we have keys, proceed with analysis
-            quickAnalyze(seriesId);
+            window.quickAnalyze(seriesId);
         } catch (error) {
             console.error('Failed to check API keys:', error);
             // On error, still allow analysis (might work with cached data)
-            quickAnalyze(seriesId);
+            window.quickAnalyze(seriesId);
         }
     };
 
@@ -944,7 +885,7 @@
             button.disabled = true;
             
             try {
-                const result = await analyzeSeries(seriesId, false);
+                const result = await window.analyzeSeries(seriesId, false);
                 if (state.currentFilter !== 'all') filterSeries();
                 if (result.summary.episodeCheck === 'unavailable') showNotification('warning', 'Episode list unavailable');
                 else showNotification('success', 'Analysis complete');
@@ -955,7 +896,7 @@
                 button.disabled = false;
             }
         } else {
-            await analyzeSeries(seriesId, false);
+            await window.analyzeSeries(seriesId, false);
         }
     };
     
@@ -973,28 +914,24 @@
         }
         
         try {
-            const fetchOptions = {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    series: state.series.find(s => s.id === seriesId),
-                    silent, details, refresh
-                })
-            };
-            
-            // Add abort signal if provided
-            if (signal) {
-                fetchOptions.signal = signal;
-            }
-            
-            const response = await fetch('/api/analyze-series', fetchOptions);
-            
-            const data = await response.json();
-            
-            if (data.error) {
-                throw new Error(data.error);
-            }
-            
+            const series = state.series.find(item => item.id === seriesId);
+            const data = await window.retryManager.retryApiCall(async () => {
+                const response = await fetch('/api/analyze-series', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ series, silent, details, refresh }),
+                    signal, noRetry: true
+                });
+                const result = await response.json();
+                if (!response.ok || result.error) {
+                    const error = new Error(result.error || response.statusText);
+                    error.status = response.status;
+                    error.response = response;
+                    throw error;
+                }
+                return result;
+            }, { url: '/api/analyze-series', method: 'POST', seriesId, signal, seriesTitle: series.title });
+
             // Track API usage for analytics
             const today = new Date().toDateString();
             const apiUsage = JSON.parse(localStorage.getItem('apiUsageStats') || '{}');
@@ -1013,13 +950,8 @@
             localStorage.setItem('apiUsageStats', JSON.stringify(apiUsage));
             
             // Update series data with API info
-            const seriesIndex = state.series.findIndex(s => s.id === seriesId);
-            if (seriesIndex !== -1) {
-                Object.assign(state.series[seriesIndex], data.summary);
-            }
-            
-            // Auto-refresh the card with new data
-            refreshSeriesCard(seriesId);
+            Object.assign(series, data.summary);
+            window.refreshSeriesCard(seriesId);
             
             // Only show results if explicitly requested (never from card button)
             if (showResults) {
@@ -1234,14 +1166,15 @@
         series.forEach(s => {
             let key;
             switch(groupBy) {
-                case 'completion':
+                case 'completion': {
                     const comp = calculateCompletion(s);
                     if (comp === 100) key = 'Complete';
                     else if (comp >= 50) key = 'Partial';
                     else if (comp === -1) key = 'Unknown';
                     else key = 'Incomplete';
                     break;
-                case 'quality':
+                }
+                case 'quality': {
                     const qualityScore = getQualityScore(s);
                     if (qualityScore >= 4) key = '4K/2160p';
                     else if (qualityScore >= 3) key = '1080p/HD';
@@ -1249,10 +1182,12 @@
                     else if (qualityScore >= 1) key = 'SD/480p';
                     else key = 'Unknown Quality';
                     break;
-                case 'decade':
+                }
+                case 'decade': {
                     const year = s.year || (s.originally_available_at ? new Date(s.originally_available_at).getFullYear() : null);
                     key = year ? `${Math.floor(year / 10) * 10}s` : 'Unknown Year';
                     break;
+                }
                 case 'network':
                     key = s.studio || s.network || 'Unknown Network';
                     break;
@@ -1466,11 +1401,14 @@
         modal.onclick = e => { if (e.target === modal) modal.remove(); };
         modal.onkeydown = e => { if (e.key === 'Escape') modal.remove(); };
         document.body.appendChild(modal);
+        modal.addEventListener('click', event => {
+            if (event.target.closest('[data-action="refresh-plex"]')) window.showDetails(seriesId, true);
+        });
         renderDetails(modal, series);
         modal.querySelector('[data-action="close-modal"]').focus({ preventScroll: true });
 
         try {
-            const result = await analyzeSeries(seriesId, false, true, null, true, refresh);
+            const result = await window.analyzeSeries(seriesId, false, true, null, true, refresh);
             if (modal.isConnected) renderDetails(modal, series, result);
             if (state.currentFilter !== 'all') filterSeries();
         } catch (error) {
@@ -1503,6 +1441,7 @@
                         <span>Matched sources</span>${links || (loading ? 'Checking…' : 'No direct match')}
                         ${result?.matchedTitle && result.matchedTitle !== series.title ? `<span>${escapeHtml(result.matchedTitle)}</span>` : ''}
                         ${series.analyzedAt ? `<span class="ml-auto text-xs">Checked ${new Date(series.analyzedAt).toLocaleString()}</span>` : ''}
+                        <button class="btn-secondary rounded-lg px-3 py-1" data-action="refresh-plex" ${loading ? 'disabled' : ''}>Refresh from Plex</button>
                     </div>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                         ${[['Seasons', series.season_count, series.totalSeasons], ['Episodes', series.episode_count, series.totalEpisodes],
@@ -1638,7 +1577,7 @@
         calculateStats();
         
         // Save updated data to cache
-        saveToCache();
+        window.saveToCache();
     };
     
     // Custom Re-analyze Modal
@@ -1729,7 +1668,7 @@
         if (reanalyzeBtn) {
             reanalyzeBtn.addEventListener('click', () => {
                 modal.remove();
-                analyzeAllSeriesMain(true);
+                window.analyzeAllSeriesMain(true);
             });
         }
     }
@@ -1749,17 +1688,17 @@
                 
                 if (!hasAnyKey) {
                     // Show API key warning modal
-                    showApiKeyWarning();
+                    window.showApiKeyWarning();
                     return;
                 }
             }
             
             // If we have keys, proceed with analysis
-            analyzeAllSeriesMain();
+            window.analyzeAllSeriesMain();
         } catch (error) {
             console.error('Failed to check API keys:', error);
             // On error, still allow analysis (might work with cached data)
-            analyzeAllSeriesMain();
+            window.analyzeAllSeriesMain();
         }
     };
 
@@ -1819,7 +1758,7 @@
                     </p>
                     
                     <p class="text-sm text-plex-light mb-6">
-                        Series Complete for Plex uses external APIs (TMDb, TheTVDB, OpenAI, or OMDb) to fetch series metadata. Without API keys, the analysis cannot provide accurate results.
+                        Plex Completion Scanner uses external APIs (TMDb, TheTVDB, OpenAI, or OMDb) to fetch series metadata. Without API keys, the analysis cannot provide accurate results.
                     </p>
                     
                     <div class="flex space-x-3">
@@ -1836,14 +1775,14 @@
             </div>
         `;
         
-        createModal(content);
+        window.createModal(content);
     };
 
     // Main UI Analyze All button
     window.analyzeAllSeriesMain = async function(forceReanalyze = false) {
         if (state.isAnalyzing) {
             // Stop the analysis
-            stopBatchAnalysis();
+            window.stopBatchAnalysis();
             return;
         }
         
@@ -1922,7 +1861,7 @@
                 updateAnalysisProgress(completed, series.title);
                 // Create abort controller for individual analysis
                 state.analyzeAbortController = new AbortController();
-                const result = await analyzeSeries(series.id, false, true, state.analyzeAbortController.signal);
+                const result = await window.analyzeSeries(series.id, false, true, state.analyzeAbortController.signal);
                 if (result.summary.episodeCheck === 'unavailable') failed++;
             } catch (error) {
                 if (state.stopAnalysis) break;
@@ -1979,7 +1918,7 @@
     };
     
     // Settings and toolbar share the same progress, cancellation and retry handling.
-    window.analyzeAllSeries = () => analyzeAllSeriesMain(true);
+    window.analyzeAllSeries = () => window.analyzeAllSeriesMain(true);
     
     // Database Settings Modal
     window.openDatabaseSettings = async function() {
@@ -2330,7 +2269,7 @@
     // Cleanup database - remove duplicates and optimize
     window.cleanupDatabase = function() {
         if (typeof showCleanupDatabaseModal === 'function') {
-            showCleanupDatabaseModal();
+            window.showCleanupDatabaseModal();
         } else if (window.showCleanupDatabaseModal) {
             window.showCleanupDatabaseModal();
         } else {
@@ -2381,7 +2320,7 @@
     
     // Clear cache function
     window.clearCache = function() {
-        showClearCacheModal();
+        window.showClearCacheModal();
     };
     
         // Custom Clear Cache Modal
@@ -2551,7 +2490,7 @@
     
     // Refresh from cache
     window.refreshFromCache = function() {
-        loadFromCache();
+        window.loadFromCache();
         if (state.series.length === 0) {
             showNotification('warning', 'No cached data found. Please scan library first.');
         } else {

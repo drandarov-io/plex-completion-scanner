@@ -472,7 +472,7 @@ async function searchTheTVDB(seriesName, year) {
 async function searchTMDb(seriesName, year) {
     const cacheKey = getCacheKey('tmdb', seriesName, year);
     const cached = await loadFromCache(cacheKey);
-    if (cached?.hasEpisodeList) {
+    if (cached?.hasEpisodeList && Object.hasOwn(cached.sourceIds, 'imdb')) {
         monitor.trackCache(true);
         return cached;
     }
@@ -518,7 +518,7 @@ async function searchTMDb(seriesName, year) {
             params: {
                 api_key: apiKey,
                 language: 'de-DE',
-                append_to_response: 'season/0,season/1'
+                append_to_response: 'external_ids,season/0,season/1'
             }
         });
 
@@ -544,7 +544,7 @@ async function searchTMDb(seriesName, year) {
 
         const result = {
             source: 'TMDb',
-            sourceIds: { tmdb: series.id },
+            sourceIds: { tmdb: series.id, imdb: details.external_ids?.imdb_id ?? null, tvdb: details.external_ids?.tvdb_id ?? null },
             hasEpisodeList: true,
             title: details.name || details.original_name,
             year: details.first_air_date ? new Date(details.first_air_date).getFullYear() : null,
@@ -702,7 +702,7 @@ async function getSeriesMetadata(seriesName, year, specificApi = null, useOpenAI
     // If specific API requested, only try that one
     if (specificApi) {
         console.log(`Using specific API: ${specificApi}`);
-        let result = null;
+        let result;
         switch(specificApi) {
             case 'tmdb':
                 result = await searchTMDb(seriesName, year);
@@ -1116,7 +1116,7 @@ async function testOpenAiApi() {
 // Main analysis function with fallback chain
 async function analyzeSeries(series, options = {}) {
     const { useMultipleApis = false, useOpenAI } = options;
-    let metadata = null;
+    let metadata;
     
     try {
         // Try primary APIs first

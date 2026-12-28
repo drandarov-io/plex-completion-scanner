@@ -1,4 +1,3 @@
-// CRITICAL FIX: Direct button handlers
 (function() {
     // Single global click handler for data-action attributes (modal close, analytics close, etc.)
     document.addEventListener('click', function(e) {

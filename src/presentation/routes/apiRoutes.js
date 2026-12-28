@@ -8,7 +8,6 @@ const router = express.Router();
 // Import middleware
 const {
   validateDatabasePath,
-  validateApiKeys,
   validateSeriesAnalysis,
   validateSaveAnalysis,
   validateSearch,

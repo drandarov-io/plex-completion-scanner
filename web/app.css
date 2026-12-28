@@ -1,0 +1,382 @@
+/* ========================================
+   Series Complete — Liquid Glass 2026
+   Refined dark observatory aesthetic
+   ======================================== */
+
+/* Base */
+body {
+    background: #060a10;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Ambient background atmosphere */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(16, 185, 129, 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(6, 78, 59, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse 100% 80% at 50% 50%, rgba(17, 24, 39, 0.9) 0%, #060a10 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+body > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Layered tints keep the frosted look without sampling the scrolling backdrop. */
+.glass-effect {
+    background: linear-gradient(
+        135deg,
+        #1d2839 0%,
+        #101929 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+}
+
+header.glass-effect {
+    background: linear-gradient(110deg, #0d1d21, #0d1521 60%, #090f19);
+}
+
+main .backdrop-blur-xl {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.glass-card {
+    background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.015) 100%
+    );
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    box-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Primary Button — Emerald */
+.btn-primary {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow:
+        0 2px 8px rgba(16, 185, 129, 0.3),
+        0 0 0 1px rgba(16, 185, 129, 0.15);
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+        0 6px 20px rgba(16, 185, 129, 0.4),
+        0 0 0 1px rgba(16, 185, 129, 0.3);
+    background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* Secondary Button */
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d1d5db;
+    transition: all 0.25s ease;
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: white;
+}
+
+/* Danger Button */
+.btn-danger {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    transition: all 0.25s ease;
+}
+
+.btn-danger:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+}
+
+/* Focus Visible — Accessibility */
+:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 2px;
+}
+
+/* Share title, stats and action heights across each row of cards. */
+.series-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.series-card:hover {
+    border-color: rgba(16, 185, 129, 0.25);
+    box-shadow:
+        0 16px 40px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(16, 185, 129, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Virtual scrolling container */
+#series-grid {
+    contain: layout style;
+}
+
+/* Status Colors */
+.status-complete { color: #34d399; }
+.status-warning { color: #fbbf24; }
+.status-critical { color: #f87171; }
+.status-unknown { color: #9ca3af; }
+
+/* Filter Button Active State — Segmented Control */
+.filter-btn {
+    position: relative;
+    z-index: 1;
+    transition: all 0.2s ease;
+}
+
+.filter-btn.active {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+.filter-btn[data-filter="specials"] { color: #60a5fa; }
+.filter-btn[data-filter="specials"].active { background: #1d4ed8; color: white; box-shadow: none; }
+.filter-btn:not(.active):hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Status Pill Toggle (Filter Modal) */
+.status-pill {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #9ca3af;
+    cursor: pointer;
+}
+
+.status-pill.active {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: #10b981;
+    color: white;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+.status-pill:not(.active):hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+}
+
+/* Filter Tag Toggle (Genre/Network pills) */
+.filter-tag.active {
+    background: rgba(16, 185, 129, 0.15) !important;
+    border-color: rgba(16, 185, 129, 0.4) !important;
+    color: #34d399 !important;
+}
+
+/* Input Focus States */
+input:focus, select:focus {
+    outline: none;
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+/* Progress Bar */
+#current-series {
+    min-height: 1lh;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+/* Loading Spinner */
+.spinner {
+    border-color: rgba(16, 185, 129, 0.2);
+    border-top-color: #10b981;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 185, 129, 0.4);
+}
+
+/* Stat counter glow */
+.stat-value {
+    text-shadow: 0 0 20px currentColor;
+}
+
+/* Header divider line */
+.header-accent {
+    background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.3) 50%, transparent 100%);
+    height: 1px;
+}
+
+/* Empty state illustration */
+.empty-glow {
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, transparent 70%);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .series-card:hover {
+        transform: none;
+    }
+
+    .btn-primary:hover,
+    .btn-secondary:hover {
+        transform: none;
+    }
+
+    header .container {
+        padding: 0.75rem;
+    }
+
+    header h1 {
+        font-size: 1.25rem;
+    }
+
+    #stat-series, #stat-complete, #stat-incomplete {
+        font-size: 1rem;
+    }
+
+    .btn-primary, .btn-secondary {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .filter-btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .inline-flex:has(.filter-btn) {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        max-width: 100%;
+    }
+
+    .inline-flex:has(.filter-btn)::-webkit-scrollbar {
+        display: none;
+    }
+
+    .series-card {
+        padding: 1rem;
+    }
+
+    #pagination-controls {
+        font-size: 0.875rem;
+        padding: 0 0.5rem;
+    }
+
+    #pagination-controls button {
+        padding: 0.5rem;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+    .filter-btn span {
+        display: none;
+    }
+
+    .filter-btn i {
+        margin: 0;
+    }
+
+    .filter-btn {
+        padding: 0.5rem 0.75rem;
+    }
+}
+
+/* Tablet Responsive */
+@media (min-width: 769px) and (max-width: 1024px) {
+    header .container {
+        padding: 1rem;
+    }
+
+    .series-card {
+        padding: 1.25rem;
+    }
+}
+
+/* Lucide Icon Styles */
+.lucide {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 2;
+}
+
+.lucide-sm {
+    width: 1rem;
+    height: 1rem;
+}
+
+.lucide-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* Legacy compatibility classes */
+.plex-button { @apply btn-primary; }
+.plex-dark { background-color: #111827; }
+.plex-darker { background-color: #0a0a0a; }
+.plex-gray { background-color: #374151; }
+.text-plex-white { color: #f9fafb; }
+.text-plex-light { color: #9ca3af; }
+.bg-plex-darker { background-color: #0a0a0a; }
+.bg-plex-gray { background-color: #374151; }
+.border-plex-gray { border-color: #374151; }

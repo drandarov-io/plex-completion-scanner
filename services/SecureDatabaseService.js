@@ -62,7 +62,7 @@ class SecureDatabaseService {
         try {
             await fs.access(validatedPath);
         } catch (error) {
-            throw new Error(`Database file not accessible: ${validatedPath}`);
+            throw new Error(`Database file not accessible: ${validatedPath}`, { cause: error });
         }
 
         // Create temp path with random suffix
@@ -76,7 +76,7 @@ class SecureDatabaseService {
             await fs.copyFile(validatedPath, tempPath);
             return tempPath;
         } catch (error) {
-            throw new Error(`Failed to create database copy: ${error.message}`);
+            throw new Error(`Failed to create database copy: ${error.message}`, { cause: error });
         }
     }
 

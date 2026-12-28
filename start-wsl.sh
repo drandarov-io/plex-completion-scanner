@@ -1,7 +1,7 @@
 #!/bin/bash
 
 echo "╔═══════════════════════════════════════════════════════════════╗"
-echo "║     Series Complete for Plex WSL/Linux Startup Script        ║"
+echo "║     Plex Completion Scanner WSL/Linux Startup Script        ║"
 echo "╚═══════════════════════════════════════════════════════════════╝"
 echo
 
@@ -53,4 +53,4 @@ echo "[>] Press CTRL+C to terminate"
 echo
 
 # Run the cross-platform server
-node server-crossplatform.js
+node server.js

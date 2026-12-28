@@ -105,7 +105,6 @@ class DIContainer {
     }, true);
 
     this.register('seriesRepository', (container) => {
-      const configRepository = container.get('configRepository');
       const configService = container.get('configService');
 
       // Check if Plex API mode is configured

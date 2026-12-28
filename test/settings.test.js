@@ -87,7 +87,7 @@ test('OpenAI requires permission and a key for both verification and fallback', 
     t.mock.method(axios, 'post', async () => ({ data: { data: { token: 'synthetic' } } }));
     const cache = path.join(dir, 'api-cache');
     fs.mkdirSync(cache, { recursive: true });
-    const entry = { title: 'Demo', totalSeasons: 1, totalEpisodes: 1, hasEpisodeList: true, sourceIds: { tvdb: 1 } };
+    const entry = { title: 'Demo', totalSeasons: 1, totalEpisodes: 1, hasEpisodeList: true, sourceIds: { tvdb: 1, imdb: null } };
     await config.updateApiConfigs({ openai: { apiKey: 'synthetic', enabled: true } });
     for (const count of [0, 1, 2]) {
         const title = `Demo${count}`;

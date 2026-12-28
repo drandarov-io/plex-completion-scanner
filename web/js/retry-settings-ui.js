@@ -1,5 +1,44 @@
 // Retry Settings UI Component
 class RetrySettingsUI {
+    async checkApiHealth() {
+        const endpoints = [
+            { name: 'Series API', url: '/api/get-series', method: 'POST' },
+            { name: 'Database API', url: '/api/load-database', method: 'POST' },
+            { name: 'Analysis API', url: '/api/analyze-series', method: 'POST' }
+        ];
+
+        const results = {};
+
+        for (const endpoint of endpoints) {
+            try {
+                const startTime = Date.now();
+                const response = await window.retryManager.withTimeout(
+                    fetch(endpoint.url, {
+                        method: endpoint.method,
+                        headers: endpoint.method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+                        body: endpoint.method === 'POST' ? JSON.stringify({}) : undefined
+                    }),
+                    5000
+                );
+                const responseTime = Date.now() - startTime;
+
+                results[endpoint.name] = {
+                    healthy: response.ok,
+                    responseTime,
+                    lastCheck: new Date().toISOString()
+                };
+            } catch (error) {
+                results[endpoint.name] = {
+                    healthy: false,
+                    error: error.message,
+                    lastCheck: new Date().toISOString()
+                };
+            }
+        }
+
+        return results;
+    }
+
     constructor() {
         this.isOpen = false;
         this.createSettingsPanel();
@@ -344,7 +383,7 @@ class RetrySettingsUI {
     }
 
     async runHealthCheck() {
-        if (!window.apiRetryWrapper) return;
+
 
         const button = document.querySelector('button[data-action="run-health-check"]');
         const originalText = button.innerHTML;
@@ -358,7 +397,7 @@ class RetrySettingsUI {
         button.disabled = true;
 
         try {
-            const healthResults = await window.apiRetryWrapper.checkApiHealth();
+            const healthResults = await this.checkApiHealth();
             const resultsContainer = document.getElementById('health-check-results');
             
             resultsContainer.innerHTML = Object.entries(healthResults).map(([name, result]) => {

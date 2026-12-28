@@ -1,3 +1,4 @@
+import Chart from 'chart.js/auto';
 // Statistics Manager - Comprehensive Analytics System
 class StatisticsManager {
     constructor() {
@@ -430,7 +431,7 @@ class StatisticsManager {
     // Chart Creation Methods
     createCompletionChart() {
         const ctx = document.getElementById('completion-donut-chart')?.getContext('2d');
-        if (!ctx || !window.Chart) return;
+        if (!ctx || !Chart) return;
 
         if (this.chartInstances.completion) {
             this.chartInstances.completion.destroy();
@@ -463,7 +464,7 @@ class StatisticsManager {
 
     createDecadeChart() {
         const ctx = document.getElementById('decade-timeline-chart')?.getContext('2d');
-        if (!ctx || !window.Chart) return;
+        if (!ctx || !Chart) return;
 
         if (this.chartInstances.decade) {
             this.chartInstances.decade.destroy();
@@ -501,7 +502,7 @@ class StatisticsManager {
 
     createGenresChart() {
         const ctx = document.getElementById('genres-bar-chart')?.getContext('2d');
-        if (!ctx || !window.Chart) return;
+        if (!ctx || !Chart) return;
 
         if (this.chartInstances.genres) {
             this.chartInstances.genres.destroy();
@@ -554,7 +555,7 @@ class StatisticsManager {
 
     createNetworksChart() {
         const ctx = document.getElementById('networks-chart')?.getContext('2d');
-        if (!ctx || !window.Chart) return;
+        if (!ctx || !Chart) return;
 
         if (this.chartInstances.networks) {
             this.chartInstances.networks.destroy();
@@ -767,7 +768,7 @@ class StatisticsManager {
             localStorage.setItem('libraryStatsCurrent', JSON.stringify(currentStats));
 
             // Calculate growth if we have previous data
-            let growthHTML = '';
+            let growthHTML;
             if (lastWeekData) {
                 const seriesGrowth = currentStats.series - lastWeekData.series;
                 const episodesGrowth = currentStats.episodes - lastWeekData.episodes;
@@ -987,17 +988,7 @@ class StatisticsManager {
                 this.calculateStatistics(window.state.series);
             }
 
-            // Wait for Chart.js to be loaded
-            if (window.Chart) {
-                this.populateAnalyticsPage();
-            } else {
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js';
-                script.onload = () => {
-                    setTimeout(() => this.populateAnalyticsPage(), 100);
-                };
-                document.head.appendChild(script);
-            }
+            this.populateAnalyticsPage();
         }
     }
 

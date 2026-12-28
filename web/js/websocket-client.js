@@ -441,10 +441,10 @@ class WebSocketClient {
     // Sound methods
     loadSounds() {
         this.sounds = {
-            success: new Audio('/sounds/established.mp3'),
-            error: new Audio('/sounds/error.mp3'),
-            warning: new Audio('/sounds/warning.mp3'),
-            info: new Audio('/sounds/info.mp3')
+            success: new Audio('sounds/established.mp3'),
+            error: new Audio('sounds/error.mp3'),
+            warning: new Audio('sounds/warning.mp3'),
+            info: new Audio('sounds/info.mp3')
         };
         
         // Set volume

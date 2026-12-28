@@ -1,9 +1,9 @@
 // PDF Export functionality for missing episodes
 // Uses jsPDF library for PDF generation
 
-function exportMissingEpisodesPDF(seriesData) {
+async function exportMissingEpisodesPDF(seriesData) {
     // Initialize jsPDF with A4 format
-    const { jsPDF } = window.jspdf;
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -15,7 +15,6 @@ function exportMissingEpisodesPDF(seriesData) {
     const pageHeight = 297;
     const margin = 20;
     const contentWidth = pageWidth - (margin * 2);
-    const lineHeight = 7;
     const titleFontSize = 24;
     const headerFontSize = 14;
     const normalFontSize = 10;
@@ -52,7 +51,7 @@ function exportMissingEpisodesPDF(seriesData) {
         doc.setFontSize(titleFontSize);
         doc.setTextColor(...plexOrange);
         doc.setFont(undefined, 'bold');
-        doc.text('Series Complete for Plex', margin, currentY);
+        doc.text('Plex Completion Scanner', margin, currentY);
         
         // Subtitle
         doc.setFontSize(12);
@@ -86,7 +85,7 @@ function exportMissingEpisodesPDF(seriesData) {
         doc.setTextColor(...lightGray);
         doc.setFont(undefined, 'italic');
         doc.text('© 2025-2026 by Andreas Wendorf', pageWidth / 2, footerY, { align: 'center' });
-        doc.text('Generated with Series Complete for Plex', pageWidth / 2, footerY + 3, { align: 'center' });
+        doc.text('Generated with Plex Completion Scanner', pageWidth / 2, footerY + 3, { align: 'center' });
     }
     
     // Add summary statistics
@@ -243,7 +242,7 @@ function exportMissingEpisodesPDF(seriesData) {
 // Export function to be called from main app
 window.exportMissingEpisodes = function() {
     if (!window.state || !window.state.series || window.state.series.length === 0) {
-        showNotification('error', 'No series data available. Please scan your library first.');
+        window.showNotification('error', 'No series data available. Please scan your library first.');
         return;
     }
     
@@ -251,15 +250,15 @@ window.exportMissingEpisodes = function() {
     const modal = document.querySelector('.fixed.inset-0');
     if (modal) modal.remove();
     
-    showNotification('info', 'Generating PDF report...');
+    window.showNotification('info', 'Generating PDF report...');
     
-    setTimeout(() => {
+    setTimeout(async () => {
         try {
-            exportMissingEpisodesPDF(window.state.series);
-            showNotification('success', 'PDF report downloaded successfully!');
+            await exportMissingEpisodesPDF(window.state.series);
+            window.showNotification('success', 'PDF report downloaded successfully!');
         } catch (error) {
             console.error('PDF generation error:', error);
-            showNotification('error', 'Failed to generate PDF: ' + error.message);
+            window.showNotification('error', 'Failed to generate PDF: ' + error.message);
         }
     }, 500);
 };

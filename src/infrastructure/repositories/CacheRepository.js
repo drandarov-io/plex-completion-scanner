@@ -245,7 +245,7 @@ class CacheRepository extends IMetadataRepository {
     const { limit, offset = 0, sortBy = 'lastUpdated', sortOrder = 'desc' } = options;
     
     const metadataArray = [];
-    for (const [seriesId, cacheEntry] of this.cache.entries()) {
+    for (const seriesId of this.cache.keys()) {
       try {
         const metadata = await this.getBySeriesId(seriesId);
         if (metadata) {

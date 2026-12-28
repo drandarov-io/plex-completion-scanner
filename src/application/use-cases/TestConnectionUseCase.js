@@ -147,7 +147,7 @@ class TestConnectionUseCase {
     try {
       await fs.access(dbPath);
     } catch (error) {
-      throw new Error(`Database file not accessible: ${dbPath}`);
+      throw new Error(`Database file not accessible: ${dbPath}`, { cause: error });
     }
 
     // Check if it's actually a database file
@@ -162,7 +162,7 @@ class TestConnectionUseCase {
         throw new Error('Database file is empty');
       }
     } catch (error) {
-      throw new Error(`Cannot read database file stats: ${error.message}`);
+      throw new Error(`Cannot read database file stats: ${error.message}`, { cause: error });
     }
   }
 

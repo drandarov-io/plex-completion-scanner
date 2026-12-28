@@ -4,7 +4,6 @@
  */
 const { IExternalApiRepository } = require('../../domain');
 const MetadataMapper = require('../mappers/MetadataMapper');
-const MetadataDTO = require('../api/dtos/MetadataDTO');
 
 class ExternalApiRepository extends IExternalApiRepository {
   constructor(tvApiService) {

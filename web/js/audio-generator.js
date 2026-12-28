@@ -98,7 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
         if (window.wsClient && window.wsClient.playSound) {
             // Store original method
-            const originalPlaySound = window.wsClient.playSound.bind(window.wsClient);
             
             // Override with fallback to audio generator
             window.wsClient.playSound = function(type) {

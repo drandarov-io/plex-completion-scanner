@@ -1,4 +1,6 @@
 require('dotenv').config();
+const development = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
+process.env.NODE_ENV = development ? 'development' : 'production';
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -23,12 +25,8 @@ const config = require('./services/ConfigService');
 // Import validation middleware
 const {
     validateDatabasePath,
-    validateApiKeys,
     validateSeriesAnalysis,
     validateSaveAnalysis,
-    validateSearch,
-    validatePagination,
-    validateSeriesId,
     sanitizeStrings
 } = require('./middleware/validators');
 
@@ -69,6 +67,7 @@ async function exportErrorReport() {
 
 // Get monitoring service from DI Container (Clean Architecture)
 const monitoring = container.get('monitoringService');
+const websocketService = container.get('webSocketService');
 
 // Check if running in Plex API mode (vs SQLite mode)
 function isApiMode() {
@@ -82,17 +81,28 @@ function isHomeAssistant() {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+let port;
 
 // Trust proxy in HA mode (Ingress reverse proxy sets X-Forwarded-For)
 if (isHomeAssistant()) {
-    app.set('trust proxy', true);
+    app.set('trust proxy', 1);
 }
 
 // Security Middleware - FIRST!
 app.use(helmet({
-    contentSecurityPolicy: false,  // Temporarily disable CSP completely
-    crossOriginEmbedderPolicy: false // Allow external resources
+    contentSecurityPolicy: {
+        reportOnly: true,
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            fontSrc: ["'self'"],
+            imgSrc: ["'self'", 'data:', 'blob:', 'https://image.tmdb.org', 'https://artworks.thetvdb.com'],
+            frameAncestors: ["'self'"],
+            upgradeInsecureRequests: null
+        }
+    },
+    crossOriginEmbedderPolicy: false
 }));
 
 // Rate limiting - generous limits for personal use
@@ -107,7 +117,9 @@ app.use('/api/', apiLimiter);
 
 // Basic middleware
 app.use(cors({
-    origin: isHomeAssistant() ? true : (process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000']),
+    origin: (origin, done) => done(null, isHomeAssistant() || !origin ||
+        [`http://localhost:${port}`, `http://127.0.0.1:${port}`, `http://[::1]:${port}`,
+            ...(process.env.ALLOWED_ORIGINS?.split(',') || [])].includes(origin)),
     credentials: true
 }));
 
@@ -122,52 +134,13 @@ app.use(express.json({
         try {
             JSON.parse(buf);
         } catch (err) {
-            console.error('JSON Parse Error:', err);
-            throw new Error('Invalid JSON');
+            throw new Error('Invalid JSON', { cause: err });
         }
     }
 }));
 
 // Input sanitization middleware
 app.use(sanitizeStrings);
-
-// Ingress path support for Home Assistant
-app.use((req, res, next) => {
-    res.locals.ingressPath = req.headers['x-ingress-path'] || '';
-    next();
-});
-
-// Serve index.html dynamically to inject ingress path
-app.get('/', async (req, res, next) => {
-    const ingressPath = res.locals.ingressPath;
-    if (!ingressPath) return next();
-
-    try {
-        const indexPath = path.join(__dirname, 'public', 'index.html');
-        let html = await fs.readFile(indexPath, 'utf8');
-        const safeIngressPath = ingressPath.replace(/["'<>&]/g, '');
-        html = html.replace(
-            '<meta name="ingress-path" content="">',
-            `<meta name="ingress-path" content="${safeIngressPath}">`
-        );
-        res.type('html').send(html);
-    } catch (error) {
-        next();
-    }
-});
-
-// Static files - AFTER security
-app.use(express.static('public'));
-
-// Clean Architecture API Routes
-try {
-  const apiRoutes = configureRoutes(container);
-  app.use('/api/v2', apiRoutes); // Using v2 to test alongside existing routes
-  console.log('[OK] Clean Architecture routes configured successfully');
-} catch (error) {
-  console.error('[Error] Failed to configure Clean Architecture routes:', error.message);
-  console.log('Continuing with legacy routes...');
-}
 
 // Cache for API requests
 const metadataCache = new Map();
@@ -263,28 +236,6 @@ function getPlexDbPath() {
     'Plex database not found. Please ensure Plex Media Server is installed or set PLEX_DB_PATH in .env file.\n' +
     'Searched paths:\n' + possiblePaths.join('\n')
   );
-}
-
-// Copy database to temp location
-async function copyDatabase() {
-  const sourcePath = getPlexDbPath();
-  const tempDir = path.join(os.tmpdir(), 'plex-series-checker');
-  await fs.mkdir(tempDir, { recursive: true });
-  
-  const destPath = path.join(tempDir, `plex-${Date.now()}.db`);
-  
-  console.log('Copying database from:', sourcePath);
-  console.log('Copying database to:', destPath);
-  
-  try {
-    await fs.copyFile(sourcePath, destPath);
-    console.log('Database copied successfully');
-  } catch (error) {
-    console.error('Error copying database:', error);
-    throw error;
-  }
-  
-  return destPath;
 }
 
 // Consolidate duplicate series by title
@@ -431,16 +382,10 @@ async function loadCache() {
 }
 
 let saveCacheTimer = null;
+let writing = Promise.resolve();
 async function saveCache() {
-  if (saveCacheTimer) clearTimeout(saveCacheTimer);
-  saveCacheTimer = setTimeout(async () => {
-    try {
-      const cacheArray = Array.from(analysisCache.values());
-      await fs.writeFile(CACHE_FILE, JSON.stringify(cacheArray, null, 2));
-    } catch (error) {
-      console.error('Error saving cache:', error);
-    }
-  }, 2000);
+  // Checkpoint long scans even if requests never pause between episodes.
+  saveCacheTimer ??= setTimeout(saveCacheImmediate, 2000);
 }
 
 async function saveCacheImmediate() {
@@ -448,12 +393,12 @@ async function saveCacheImmediate() {
     clearTimeout(saveCacheTimer);
     saveCacheTimer = null;
   }
-  try {
-    const cacheArray = Array.from(analysisCache.values());
-    await fs.writeFile(CACHE_FILE, JSON.stringify(cacheArray, null, 2));
-  } catch (error) {
-    console.error('Error saving cache:', error);
-  }
+  writing = writing.then(async () => {
+    const temp = `${CACHE_FILE}.${process.pid}.tmp`;
+    await fs.writeFile(temp, JSON.stringify([...analysisCache.values()]), { mode: 0o600 });
+    await fs.rename(temp, CACHE_FILE);
+  }).catch(error => console.error('Error saving cache:', error.message));
+  await writing;
 }
 
 // Merge cached analysis results into series data so the frontend
@@ -484,7 +429,11 @@ function mergeAnalysisCache(seriesList) {
     const cached = analysisCache.get(series.id);
     if (cached && cached.metadata) {
       Object.assign(series, analysisSummary(cached.metadata, series, cached.analyzedAt));
-      if (cached.plexEpisodeCount !== series.plexEpisodeCount) series.episodeCheck = null;
+      if (cached.plexEpisodeCount !== series.plexEpisodeCount ||
+          (cached.metadata.source === 'TMDb' && !Object.hasOwn(series.sourceIds, 'imdb')) ||
+          (series.episodeCheck === 'unavailable' && (config.hasApiKeys().tmdb || config.hasApiKeys().thetvdb))) {
+        series.episodeCheck = null;
+      }
       merged++;
     }
   }
@@ -497,6 +446,24 @@ function mergeAnalysisCache(seriesList) {
 // Lightweight health check (no external calls)
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
+});
+
+app.get('/health', (req, res) => {
+    res.json({
+        status: 'healthy', timestamp: new Date().toISOString(), version: require('./package.json').version,
+        security: { headersEnabled: true, rateLimitingEnabled: true, corsConfigured: true }
+    });
+});
+
+app.get('/api/security/status', (req, res) => {
+    res.json({
+        success: true,
+        security: {
+            helmetEnabled: true, rateLimitingActive: true, corsStrict: !isHomeAssistant(),
+            inputSanitization: true, securityLogging: true, environment: process.env.NODE_ENV
+        },
+        errorStats: getErrorStats()
+    });
 });
 
 // API endpoints
@@ -814,7 +781,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
   let taskId = null;
   if (!silent) {
     try {
-      const websocketService = require('./services/websocket-service');
       taskId = websocketService.startAnalysis(
         series.id, 
         series.title, 
@@ -830,7 +796,7 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
     
     // Reuse a current comparison for details; old count-only results need a fresh match.
     const cached = analysisCache.get(series.id);
-    const plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
+    let plexEpisodeCount = series.plexEpisodeCount ?? series.episode_count ?? 0;
     if (req.body.details === true && !req.body.refresh && cached?.metadata?.rows && cached.plexEpisodeCount === plexEpisodeCount &&
         cached.analyzedAt.slice(0, 10) === new Date().toISOString().slice(0, 10)) {
       metadata = cached.metadata;
@@ -839,7 +805,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       // Update WebSocket progress if available
       if (taskId) {
         try {
-          const websocketService = require('./services/websocket-service');
           websocketService.updateAnalysisProgress(taskId, 1, { cached: true });
         } catch (error) {
           // Ignore WebSocket errors
@@ -849,7 +814,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       // Analyze series using API service
       if (taskId) {
         try {
-          const websocketService = require('./services/websocket-service');
           websocketService.updateAnalysisProgress(taskId, 0, { status: 'fetching_metadata' });
         } catch (error) {
           // Ignore WebSocket errors
@@ -878,6 +842,12 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
           library.push(...episodes);
         }
         if (!library.length && plexEpisodeCount) throw new Error('Plex returned no episode numbers');
+        if (library.some(ep => !Number.isInteger(ep.season) || !Number.isInteger(ep.number))) {
+          throw new Error('Incomplete Plex episode numbering. Previous analysis retained.');
+        }
+        plexEpisodeCount = library.length;
+        series.plexEpisodeCount = plexEpisodeCount;
+        series.plexSeasonCount = new Set(library.map(ep => ep.season)).size;
         const { seasons, ...info } = metadata;
         metadata = { ...info, ...compareEpisodes(seasons, library) };
       } else {
@@ -890,7 +860,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       // Update WebSocket progress if available
       if (taskId) {
         try {
-          const websocketService = require('./services/websocket-service');
           websocketService.updateAnalysisProgress(taskId, 1, { status: 'saving_cache' });
         } catch (error) {
           // Ignore WebSocket errors
@@ -938,7 +907,6 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
     // Complete WebSocket task if available (only if not silent)
     if (taskId && !silent) {
       try {
-        const websocketService = require('./services/websocket-service');
         websocketService.completeAnalysis(taskId, {
           completionPercentage: result.completionPercentage,
           totalEpisodes: result.totalEpisodes,
@@ -954,12 +922,11 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
   } catch (error) {
     monitoring.logPerformance('analysis', 'error');
     trackError('api_analysis', `${series.title}: ${error.message}`);
-    console.error(`Error analyzing ${series.title}:`, error);
+    console.error('Analysis failed:', error.code || error.name);
     
     // Fail WebSocket task if available (only if not silent)
     if (taskId && !silent) {
       try {
-        const websocketService = require('./services/websocket-service');
         websocketService.failAnalysis(taskId, error);
       } catch (wsError) {
         // Ignore WebSocket errors
@@ -1167,15 +1134,59 @@ app.get('/api/config/mode', async (req, res) => {
         mode: isApiMode() ? 'api' : 'sqlite',
         isHomeAssistant: isHomeAssistant(),
         hostname: hostname,
-        port: parseInt(PORT, 10)
+        port
     });
 });
 
-// Start server
+async function serveFrontend(server) {
+    if (development) {
+        const { createServer } = await import('vite');
+        const vite = await createServer({
+            configLoader: 'native',
+            server: { middlewareMode: true, hmr: { server } },
+            appType: 'mpa'
+        });
+        app.use(vite.middlewares);
+        return;
+    }
+
+    const dist = path.join(__dirname, 'dist');
+    const index = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+    app.get(['/', '/index.html'], (req, res) => {
+        const prefix = isHomeAssistant() ? req.get('x-ingress-path') || '' : '';
+        res.type('html').send(index.replace('<meta name="ingress-path" content="">',
+            () => `<meta name="ingress-path" content="${escapeHtml(prefix)}">`));
+    });
+    app.use(express.static(dist));
+}
+
+function listen(server) {
+    const host = isHomeAssistant() || process.env.SCANNER_CONTAINER === 'true' ? '0.0.0.0' : 'localhost';
+    server.listen(port, host, async () => {
+        const { address, family } = server.address();
+        const url = `http://${family === 'IPv6' ? `[${address}]` : address}:${port}`;
+        console.log(`Plex Completion Scanner listening on ${url} (${process.env.NODE_ENV})`);
+        if (process.platform === 'win32' && !development && host === 'localhost') {
+            try {
+                const { default: open } = await import('open');
+                await open(url);
+            } catch (error) {
+                console.error('Could not open the browser:', error.message);
+            }
+        }
+    });
+}
+
 async function startServer() {
   try {
     // Initialize configuration
     await config.init();
+    const value = process.env.PORT ?? config.get('server.port') ?? 3000;
+    if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65535) {
+        throw new Error('PORT must be a TCP port from 1 to 65535');
+    }
+    port = Number(value);
+    app.use('/api/v2', configureRoutes(container));
     const apiConfigs = config.getApiConfigs();
     
     // Print API status
@@ -1193,10 +1204,10 @@ async function startServer() {
 
     // Global error handler - prevents stack trace leaks
     app.use((err, req, res, next) => {
-      console.error('Unhandled error:', err.message);
+      console.error('Unhandled error:', err.name);
       const status = err.status || err.statusCode || 500;
       res.status(status).json({
-        error: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message
+        error: status === 400 ? 'Invalid request' : 'Internal server error'
       });
     });
 
@@ -1205,7 +1216,6 @@ async function startServer() {
     const server = http.createServer(app);
 
     // Initialize WebSocket service from DI Container
-    const websocketService = container.get('webSocketService');
     websocketService.initialize(server);
     
     // WebSocket status endpoint
@@ -1220,22 +1230,8 @@ async function startServer() {
       }
     });
     
-    // Start listening
-    const HOST = isHomeAssistant() ? '0.0.0.0' : 'localhost';
-    server.listen(PORT, HOST, () => {
-      const url = `http://${HOST}:${PORT}`;
-      console.log('╔═══════════════════════════════════════════════════════════════╗');
-      console.log(`║  Series Complete for Plex by Andreas Wendorf runs on ${url}  ║`);
-      console.log('╚═══════════════════════════════════════════════════════════════╝');
-      console.log('Monitoring active at /api/monitoring/dashboard');
-      console.log(`WebSocket active at ws://${HOST}:${PORT}/ws`);
-
-      // Development restarts should reuse the existing browser tab.
-      if (process.platform === 'win32' && !isHomeAssistant() && process.env.NODE_ENV !== 'development') {
-        console.log('\nDer Browser sollte sich automatisch öffnen...\n');
-        require('child_process').exec(`start ${url}`);
-      }
-    });
+    await serveFrontend(server);
+    listen(server);
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);

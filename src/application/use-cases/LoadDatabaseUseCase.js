@@ -138,7 +138,7 @@ class LoadDatabaseUseCase {
     try {
       await fs.access(dbPath);
     } catch (error) {
-      throw new Error(`Database file not accessible: ${dbPath}`);
+      throw new Error(`Database file not accessible: ${dbPath}`, { cause: error });
     }
 
     // Check if it's actually a database file
@@ -153,7 +153,7 @@ class LoadDatabaseUseCase {
         throw new Error('Database file is empty');
       }
     } catch (error) {
-      throw new Error(`Cannot read database file stats: ${error.message}`);
+      throw new Error(`Cannot read database file stats: ${error.message}`, { cause: error });
     }
   }
 
@@ -208,7 +208,7 @@ class LoadDatabaseUseCase {
     const platform = os.platform();
     const username = os.userInfo().username;
     
-    let helpfulPath = '';
+    let helpfulPath;
     if (platform === 'win32') {
       helpfulPath = `C:\\Users\\${username}\\AppData\\Local\\Plex Media Server\\Plug-in Support\\Databases\\com.plexapp.plugins.library.db`;
     } else if (platform === 'darwin') {

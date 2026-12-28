@@ -5,7 +5,6 @@
  */
 const { ISeriesRepository, SeriesConsolidationService } = require('../../domain');
 const SeriesMapper = require('../mappers/SeriesMapper');
-const SeriesDTO = require('../api/dtos/SeriesDTO');
 
 class PlexApiRepository extends ISeriesRepository {
   constructor(plexApiService) {
