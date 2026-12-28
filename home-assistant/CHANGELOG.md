@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.0.1
 
 - Rename the Home Assistant app slug to `plex-completion-scanner` and the integration domain to `plex_completion_scanner`. Reinstall the app and add the integration again.
-- Build one image from the official Node.js 24 Alpine base for Docker, TrueNAS and Home Assistant. The scanner announces itself to Supervisor directly.
+- Build one image from the official Node.js 24 Alpine base for Docker, TrueNAS and Home Assistant. The scanner announces itself to Supervisor directly. The armv7 image is no longer built.
+- Update Express, Tailwind CSS, helmet, dotenv and OpenAI to their latest major versions. The interface looks the same.
 
 ## 3.0.0
 

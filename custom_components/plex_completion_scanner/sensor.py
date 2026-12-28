@@ -105,7 +105,7 @@ class PlexCompletionScannerSensor(
             "name": "Plex Completion Scanner",
             "manufacturer": "drandarov-io",
             "model": "Plex Completion Scanner",
-            "sw_version": "3.0.0",
+            "sw_version": "3.0.1",
             "configuration_url": f"http://{coordinator._host}:{coordinator._port}",
         }
 

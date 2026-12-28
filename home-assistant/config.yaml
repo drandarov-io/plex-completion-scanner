@@ -1,6 +1,6 @@
 name: "Plex Completion Scanner"
 description: "Analyze your Plex TV library for missing episodes"
-version: "3.0.0"
+version: "3.0.1"
 slug: "plex-completion-scanner"
 url: "https://github.com/drandarov-io/plex-completion-scanner"
 image: "ghcr.io/drandarov-io/plex-completion-scanner-{arch}"
