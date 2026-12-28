@@ -1,4 +1,4 @@
-# Series Complete for Plex
+# Plex Completion Scanner
 
 Analyze your Plex TV library for missing episodes. Connects to your Plex server over the network via REST API.
 
@@ -23,7 +23,7 @@ Alternatively, check [this Plex support article](https://support.plex.tv/article
 
 ## Getting API Keys
 
-### TMDb (Required)
+### TMDb (Recommended)
 1. Visit [themoviedb.org](https://www.themoviedb.org/signup) and create a free account
 2. Go to **Settings** > **API** and request an API key
 3. Copy your **API Key (v3 auth)**
@@ -34,10 +34,10 @@ Alternatively, check [this Plex support article](https://support.plex.tv/article
 3. If you have a subscriber PIN, enter it in the TheTVDB PIN field
 
 ### OpenAI (Optional)
-Used as a fallback when TMDb and TheTVDB cannot identify a series.
+Disabled by default. Enabling fallback and verification can send show metadata to OpenAI and incur charges.
 1. Sign up at [platform.openai.com](https://platform.openai.com/signup)
 2. Create an API key
-3. Configure via the Settings panel in the web interface (not available in app options)
+3. Save the key and enable the OpenAI switch in the web interface.
 
 ## Usage
 
@@ -54,8 +54,8 @@ You can optionally install a HACS integration that adds Home Assistant sensors f
 
 1. Open **HACS** in the HA sidebar
 2. Three-dot menu (top right) > **Custom repositories**
-3. Enter `https://github.com/akustikrausch/series-complete-for-plex`, category **Integration**, click **Add**
-4. Search for "Series Complete for Plex" in HACS and click **Download**
+3. Enter `https://github.com/drandarov-io/plex-completion-scanner`, category **Integration**, click **Add**
+4. Search for "Plex Completion Scanner" in HACS and click **Download**
 5. **Restart Home Assistant** (Settings > System > Restart)
 
 ### Setup
@@ -75,7 +75,9 @@ After restart, go to **Settings** > **Devices & Services**:
 | Complete Series | Series with 100% of episodes |
 | Incomplete Series | Series with 50-99% of episodes |
 | Critical Series | Series with less than 50% of episodes |
-| Completion Rate | Overall library completion percentage |
+| Completion Rate | Percentage complete among series with a known result |
+
+Unknown results and numbering conflicts contribute to Total Series only.
 
 Sensors update every 30 minutes by default. You can change the interval during setup.
 
@@ -85,4 +87,4 @@ Analysis results and cache data are stored in the `/data/` directory, which pers
 
 ## Support
 
-Report issues at [GitHub](https://github.com/akustikrausch/series-complete-for-plex/issues).
+Report issues at [GitHub](https://github.com/drandarov-io/plex-completion-scanner/issues).

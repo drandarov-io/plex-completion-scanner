@@ -99,17 +99,15 @@
                             What is Plex Completion Scanner?
                         </h3>
                         <p class="mb-4">
-                            Plex Completion Scanner is an open-source analysis tool for Plex Media Server users
-                                who want to maintain a complete and organized TV series collection. It provides deep insights into your 
-                                media library by connecting directly to your local Plex database and cross-referencing with multiple 
-                                online databases to identify missing episodes, incomplete seasons, and series that need attention.
+                            Plex Completion Scanner reads your TV library using the Plex API or a local
+                            SQLite database. It compares season and episode numbers against aired episodes
+                            from TMDb or TheTVDB. Specials are counted separately.
                         </p>
                         
                         <p class="mb-4">
-                            Plex Completion Scanner reads your Plex library, recognizes
-                                different naming conventions, handles multi-part episodes, and provides accurate completeness metrics 
-                                based on official episode counts from trusted sources like TMDb, TheTVDB, and even uses AI verification 
-                                through OpenAI when needed.
+                            Unknown means completion cannot be calculated. Review shows possible duplicate
+                            entries and numbering conflicts. Check the Plex-only and provider-only ranges
+                            in Details before treating an unmatched number as a missing episode.
                         </p>
                     </div>
                     
@@ -298,7 +296,7 @@
                             <svg class="w-4 h-4 inline-block mr-1 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Flexible Configuration:
                         </p>
                         <p class="text-sm">
-                            The app works with ANY combination of API keys. Even with just ONE API key you get great results!
+                            Configure TMDb or TheTVDB for episode comparisons.
                         </p>
                     </div>
 
@@ -406,7 +404,7 @@
                                 </h4>
                             </div>
                             <p class="text-sm text-plex-light mb-3">
-                                AI-powered fallback for very obscure series that other APIs don't know. Only used when TMDb and TheTVDB fail.
+                                Disabled by default. Enabling fallback and verification sends show metadata to OpenAI and may incur charges.
                             </p>
                             <div class="bg-plex-dark rounded p-3 mb-3">
                                 <h5 class="font-semibold mb-2 text-emerald-500">
@@ -463,10 +461,10 @@
                     <div class="bg-plex-darker rounded-lg p-4">
                         <ol class="space-y-2 list-decimal list-inside">
                             <li>Open Settings (gear icon)</li>
-                            <li>Click "API Settings"</li>
-                            <li>Enter your API keys</li>
-                            <li>Click "Test" next to each API</li>
-                            <li>Save with "Save API Configuration"</li>
+                            <li>Click "Plex &amp; API Keys"</li>
+                            <li>Enter the credentials to replace. Leave unchanged fields blank.</li>
+                            <li>Click "Save changes"</li>
+                            <li>Reopen the dialog and click "Test saved APIs"</li>
                         </ol>
                         <p class="text-sm text-plex-light mt-3">
                             Status indicators:

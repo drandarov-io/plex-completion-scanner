@@ -1,28 +1,15 @@
-# Security Policy
+# Security
 
-## Reporting a Vulnerability
+Report sensitive issues through [private vulnerability reporting](https://github.com/drandarov-io/plex-completion-scanner/security/advisories/new). Include the revision and reproduction steps using synthetic data. Do not post tokens, PINs, configuration, library caches or unredacted logs.
 
-If you discover a security vulnerability, please report it responsibly.
+## Access
 
-Please open a [GitHub Issue](https://github.com/akustikrausch/series-complete-for-plex/issues) with the label **security**. For critical vulnerabilities, use GitHub's private vulnerability reporting feature (Security tab > Report a vulnerability).
+The scanner has no application login. Anyone who can reach it can read library information and perform operations such as replacing credentials or clearing caches. CORS, rate limits and the report-only content security policy do not authenticate callers.
 
-Include:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
+Keep standalone instances on loopback. For shared access, authenticate both HTTP and WebSocket connections at a trusted proxy, use TLS and prevent direct access to the backend. Restrict setup and Plex connection testing to trusted operators. In Home Assistant use ingress and keep the app network private.
 
-## Supported Versions
+## Data
 
-| Version | Supported |
-|---------|-----------|
-| 2.6.x   | Yes       |
-| < 2.6   | No        |
+The scanner reads Plex without writing to its library. Scanner configuration contains plaintext credentials. New configuration files request owner-only permissions on POSIX systems. Restrict directory access with the operating system's permissions, including Windows ACLs. Protect browser storage, exports and logs as library data.
 
-## Security Practices
-
-- API keys are stored locally only (never transmitted to third parties)
-- All user input is validated and sanitized
-- Rate limiting is enabled by default
-- HTTP security headers via Helmet
-- CORS is configured per environment
-- The application only reads from Plex (no write operations)
+Provider lookups send show information to external services. OpenAI fallback and verification require explicit opt-in. See [configuration](INSTALL.md#metadata) for disable switches.

@@ -1,173 +1,45 @@
-# Series Complete for Plex - TV Series Completeness Analyzer
+# Plex Completion Scanner
 
-[![Version](https://img.shields.io/badge/version-2.6.10-blue.svg)](https://github.com/akustikrausch/series-complete-for-plex)
-[![License](https://img.shields.io/badge/license-CC%20BY--NC%204.0-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Home%20Assistant-lightgrey.svg)](https://github.com/akustikrausch/series-complete-for-plex)
+Compare a Plex TV library with aired episodes from TMDb or TheTVDB. The scanner reads Plex without changing library metadata or files. Run it locally, in Docker, or as a Home Assistant app.
 
-[![Add add-on repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fakustikrausch%2Fseries-complete-for-plex)
+## Quick start
 
-Series Complete for Plex is a web application that analyzes your Plex TV series library to identify missing episodes and track series completion status. It works as a standalone application or as a Home Assistant app, connecting to Plex via REST API over the network or through direct SQLite database access. It provides a modern, responsive interface with real-time analysis capabilities and comprehensive statistics.
+Install Node.js 22.13 or newer and npm. From a terminal:
 
-## Features
-
-### Core Functionality
-- **Automatic Library Scanning**: Connects directly to your Plex database
-- **Missing Episode Detection**: Identifies gaps in your TV series collections
-- **Real-time Analysis**: Analyzes series metadata using TMDb and TheTVDB APIs (OpenAI as optional fallback)
-- **Smart Caching**: Multi-layer caching (browser, memory, file) to reduce API calls
-- **Batch Processing**: Analyze multiple series simultaneously with progress tracking
-- **Home Assistant Integration**: Run as HA app with auto-discovery via ingress
-- **Plex REST API**: Connect to any Plex server over the network (no local DB access needed)
-- **Dual Mode**: SQLite (local) or API (network) - automatically detected
-
-### User Interface
-- **Modern Glass Design**: "Liquid Glass" UI with emerald green accents
-- **Responsive Layout**: Works seamlessly on desktop, tablet, and mobile devices
-- **Interactive Statistics**: Comprehensive charts and analytics dashboard
-- **Real-time Updates**: WebSocket-powered live notifications
-- **Video Quality Detection**: Automatic 4K/HDR/Dolby Vision detection from file paths
-
-### Data Management
-- **Multiple Export Formats**: CSV, JSON, HTML Report, and Markdown
-- **LocalStorage Caching**: 24-hour client-side cache for improved performance
-- **Server-side Caching**: 7-day API response cache
-- **Database Cleanup**: Tools for maintaining data integrity
-
-## Quick Start
-
-```bash
-# Clone the repository
-git clone https://github.com/akustikrausch/series-complete-for-plex.git
-cd series-complete-for-plex
-
-# Install dependencies
-npm install
-
-# Copy config.default.json to config.json and add your API keys
-# Edit the "apis" section with your TMDb and TheTVDB API keys
-
-# Start the server
-npm run dev
-
-# Open in browser
-# Navigate to http://localhost:3000
+```sh
+git clone https://github.com/drandarov-io/plex-completion-scanner.git
+cd plex-completion-scanner
+npm ci
+npm run build
+npm start
 ```
 
-## Home Assistant Installation
+Open [localhost:3000](http://localhost:3000). In Settings, save your Plex server URL, Plex token and a metadata provider key. Select **Scan Library**, then **Analyze All**. Keep the tab open while the batch runs. Stop interrupts the current request or retry delay. Start again to process remaining series.
 
-### As Home Assistant App
+For development, run `npm run dev` instead of building and starting. Vite and the API share the same port. Run `npm run lint`, `npm test` and `npm run build` to check changes.
 
-1. Click the button above or add this repository URL to your HA app store:
-   ```
-   https://github.com/akustikrausch/series-complete-for-plex
-   ```
-2. Install "Series Complete for Plex" from the app store
-3. Configure in the app settings:
-   - **Plex URL**: `http://<plex-server-ip>:32400`
-   - **Plex Token**: Your Plex authentication token ([how to find](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/))
-   - **TMDb API Key**: Your TMDb API key
-   - **TheTVDB API Key**: Your TheTVDB v4 API key (optional)
-4. Start the app and open the Web UI via the sidebar
+## Reading results
 
-### HACS Integration (optional sensors)
+| Result | Meaning |
+| --- | --- |
+| Complete | Plex matches every aired regular episode by season and episode number. |
+| Incomplete | One or more aired regular episodes have no match. Critical is the subset below 50%. |
+| Unknown | No comparison yet, no usable episode list or no aired regular episodes. Plex counts alone do not establish completion. |
+| Review | Plex has regular episode numbers outside the provider list, or several Plex entries share a title and release year. |
+| Missing Specials | Aired season-zero gaps, independent of regular completion. |
 
-The HACS integration provides Home Assistant sensors for your Plex library stats. **Install the app (above) first**, then:
+Future and undated episodes do not count. Details link to matched providers and show the last comparison. Use **Refresh from Plex** after correcting numbering or replacing files without changing the count.
 
-1. Open **HACS** > three-dot menu > **Custom repositories**
-2. Add `https://github.com/akustikrausch/series-complete-for-plex` with category **Integration**
-3. Search for "Series Complete for Plex" and click **Download**
-4. **Restart Home Assistant**
-5. Go to **Settings** > **Devices & Services** > **Add Integration** > search "Series Complete"
-6. The app is auto-detected, or enter manually: find Host and Port in the app's **Settings** menu under "HACS Integration"
+Numbering conflicts are not confirmed gaps. For example, if Plex has S02E13 through E24 while TMDb lists S02E01 through E12, details show both ranges. The scanner does not assume an offset or report a completion percentage for that series.
 
-**Sensors:** Total Series, Complete Series, Incomplete Series, Critical Series, Completion Rate (%)
+Different release years remain separate. Copies with the same title and year are flagged and compared together, counting each episode number once. Entries without a year stay separate by Plex ID.
 
-See [INSTALL.md](INSTALL.md) for detailed step-by-step instructions.
+## Deployment
 
-## Requirements
+See [installation and configuration](INSTALL.md), [Home Assistant app settings](series-complete-plex/DOCS.md) and [security](SECURITY.md). Standalone access defaults to loopback and has no application login. OpenAI is optional and disabled by default.
 
-- **Node.js** 16.0+ or **Bun** 1.0+
-- **Plex Media Server** with TV series library
-- **SQLite3** (standalone mode only - not needed for Home Assistant or Plex REST API mode)
-- **API Keys** (free tier sufficient):
-  - TMDb API key (required)
-  - TheTVDB v4 API key (required)
-  - OpenAI API key (optional, used as fallback)
+## Credits and license
 
-## Configuration
+Fork of [Series Complete for Plex](https://github.com/akustikrausch/series-complete-for-plex) by Andreas Wendorf. Distributed under [GPL-3.0](LICENSE).
 
-Copy `config.default.json` to `config.json` and add your API keys (or create `config.local.json` for private overrides):
-
-```json
-{
-  "apis": {
-    "tmdb": {
-      "apiKey": "your_tmdb_api_key",
-      "enabled": true
-    },
-    "thetvdb": {
-      "apiKey": "your_thetvdb_v4_key",
-      "pin": "your_subscriber_pin",
-      "enabled": true
-    }
-  },
-  "plex": {
-    "url": "http://192.168.1.100:32400",
-    "token": "your_plex_token"
-  },
-  "database": {
-    "plexDbPath": "auto"
-  }
-}
-```
-
-See [INSTALL.md](INSTALL.md) for detailed setup instructions.
-
-## Documentation
-
-- [Installation Guide](INSTALL.md) - Detailed setup instructions
-- [Technical Documentation](TECHNICAL.md) - Architecture and API reference
-- [User Manual](public/documentation.html) - In-app user guide
-
-## Technology Stack
-
-- **Frontend**: Vanilla JavaScript, Tailwind CSS (CDN), Lucide Icons
-- **Backend**: Node.js/Bun, Express.js
-- **Database**: SQLite3 (standalone) / Plex REST API (network)
-- **Real-time**: WebSocket for live updates
-- **APIs**: TMDb, TheTVDB, Plex REST API, OpenAI (optional)
-- **Integration**: Home Assistant App + HACS Integration (sensors)
-- **Security**: Helmet, express-validator, rate limiting, DOMPurify
-
-## Recent Changes (v2.6.10)
-
-- **Security & maintenance**: All runtime dependencies updated to patched versions; SSRF hardening on the Plex test endpoint; full API keys only exposed to local callers; API keys no longer logged
-- **Bug fixes**: Fixed Advanced Search and all export formats (CSV/JSON/HTML/Markdown), a SQLite connection leak, and the HACS coordinator reporting zeros on errors
-- **HACS Integration**: Custom component with 5 sensors (total, complete, incomplete, critical, completion rate)
-- **Plex REST API**: Connect to any Plex server over the network (no local DB access needed)
-
-See `series-complete-plex/CHANGELOG.md` for the full list.
-
-## Contributing
-
-Contributions are welcome! Please read our contributing guidelines before submitting PRs.
-
-## License
-
-This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- [Plex](https://www.plex.tv/) for the amazing media server
-- [TMDb](https://www.themoviedb.org/) for comprehensive movie/TV metadata
-- [TheTVDB](https://thetvdb.com/) for detailed TV series information
-- [Tailwind CSS](https://tailwindcss.com/) for the utility-first CSS framework
-- [Lucide](https://lucide.dev/) for the icon library
-
-## Disclaimer
-
-This project is not affiliated with, endorsed by, or certified by Plex Inc., The Movie Database (TMDb), or TheTVDB. All product names, trademarks, and registered trademarks are property of their respective owners. This product uses the TMDb API but is not endorsed or certified by TMDb.
-
----
-
-**Series Complete for Plex** - Making your Plex TV library complete, one series at a time.
+This project is not affiliated with Plex, TMDb or TheTVDB. This product uses the TMDb API but is not endorsed or certified by TMDb.
