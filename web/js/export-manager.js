@@ -1,3 +1,5 @@
+import { version } from '../../package.json';
+
 // Multi-Format Export Suite
 class ExportManager {
     constructor() {
@@ -13,12 +15,12 @@ class ExportManager {
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.innerHTML = `
-            <div class="glass-effect rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col animate-slide-up" style="animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1)">
+            <div class="glass-effect rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col animate-slide-up">
                 <!-- Header -->
                 <div class="flex items-center justify-between p-5 pb-4 border-b border-white/[0.06]">
-                    <h2 class="text-lg font-bold text-white tracking-tight flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center">
-                            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <h2 class="text-lg font-semibold flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center">
+                            <svg class="w-4 h-4 text-surface-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
@@ -38,8 +40,8 @@ class ExportManager {
                         <!-- CSV Export -->
                         <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="text-surface-300 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2"/>
                                     </svg>
                                 </div>
@@ -58,7 +60,7 @@ class ExportManager {
                                     Include completion stats
                                 </label>
                                 <button data-action="export-csv"
-                                    class="w-full py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium hover:bg-emerald-500/20 transition-all">
+                                    class="btn-tinted w-full py-2 px-3 text-sm font-medium">
                                     Export CSV
                                 </button>
                             </div>
@@ -67,8 +69,8 @@ class ExportManager {
                         <!-- JSON Export -->
                         <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="text-surface-300 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
                                     </svg>
                                 </div>
@@ -87,7 +89,7 @@ class ExportManager {
                                     Include export metadata
                                 </label>
                                 <button data-action="export-json"
-                                    class="w-full py-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm font-medium hover:bg-blue-500/20 transition-all">
+                                    class="btn-tinted w-full py-2 px-3 text-sm font-medium">
                                     Export JSON
                                 </button>
                             </div>
@@ -96,8 +98,8 @@ class ExportManager {
                         <!-- HTML Report -->
                         <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="text-surface-300 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                                     </svg>
                                 </div>
@@ -116,7 +118,7 @@ class ExportManager {
                                     Dark theme
                                 </label>
                                 <button data-action="export-html"
-                                    class="w-full py-2 px-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm font-medium hover:bg-amber-500/20 transition-all">
+                                    class="btn-tinted w-full py-2 px-3 text-sm font-medium">
                                     Export HTML Report
                                 </button>
                             </div>
@@ -125,8 +127,8 @@ class ExportManager {
                         <!-- Markdown Export -->
                         <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4">
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-9 h-9 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center flex-shrink-0">
-                                    <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="text-surface-300 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                     </svg>
                                 </div>
@@ -145,7 +147,7 @@ class ExportManager {
                                     GitHub Flavored Markdown
                                 </label>
                                 <button data-action="export-markdown"
-                                    class="w-full py-2 px-3 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400 text-sm font-medium hover:bg-violet-500/20 transition-all">
+                                    class="btn-tinted w-full py-2 px-3 text-sm font-medium">
                                     Export Markdown
                                 </button>
                             </div>
@@ -154,7 +156,7 @@ class ExportManager {
 
                     <!-- Export Preview -->
                     <div class="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4">
-                        <h3 class="text-xs font-semibold text-surface-500 uppercase tracking-wider mb-2.5">Preview</h3>
+                        <h3 class="text-xs font-medium text-surface-400 mb-2">Preview</h3>
                         <div id="export-preview" class="bg-black/30 rounded-lg p-3 min-h-16 max-h-48 overflow-y-auto">
                             <div class="text-xs text-surface-500">Select an export format to see a preview...</div>
                         </div>
@@ -285,7 +287,7 @@ class ExportManager {
         if (includeMetadata) {
             exportData.metadata = {
                 exportDate: new Date().toISOString(),
-                exportedBy: 'Plex Completion Scanner v2.6.10',
+                exportedBy: `Plex Completion Scanner v${version}`,
                 totalSeries: this.filteredSeries.length,
                 completeSeries: this.filteredSeries.filter(s => this.getSeriesStatus(s) === 'complete').length,
                 incompleteSeries: this.calculateStats().incomplete,
@@ -392,7 +394,7 @@ class ExportManager {
         </div>
 
         <footer>
-            <p>Generated by <strong>Plex Completion Scanner v2.6.10</strong> - Series Completeness Analyzer</p>
+            <p>Generated by <strong>Plex Completion Scanner v${version}</strong> - Series Completeness Analyzer</p>
             <p><a href="https://github.com/drandarov-io/plex-completion-scanner">GitHub Repository</a></p>
         </footer>
     </div>
@@ -417,7 +419,7 @@ class ExportManager {
         content += `# Plex Completion Scanner Analysis Report\n\n`;
         content += `**Generated:** ${new Date().toLocaleString()}\n`;
         content += `**Total Series:** ${this.filteredSeries.length}\n`;
-        content += `**Report Version:** Plex Completion Scanner v2.6.10\n\n`;
+        content += `**Report Version:** Plex Completion Scanner v${version}\n\n`;
 
         // Table of Contents
         if (includeToc) {
@@ -503,7 +505,7 @@ class ExportManager {
 
         // Footer
         content += `---\n\n`;
-        content += `*Report generated by **Plex Completion Scanner v2.6.10** - Series Completeness Analyzer*\n`;
+        content += `*Report generated by **Plex Completion Scanner v${version}** - Series Completeness Analyzer*\n`;
         content += `*Export Date: ${new Date().toISOString()}*\n`;
 
         this.downloadFile(content, 'plexcomplete-report.md', 'text/markdown');
@@ -705,7 +707,7 @@ class ExportManager {
     showPreview(content, format) {
         const preview = document.getElementById('export-preview');
         preview.innerHTML = `
-            <div class="text-[10px] text-surface-500 uppercase tracking-wider font-semibold mb-1.5">${format} Preview</div>
+            <div class="text-xs text-surface-400 font-medium mb-2">${format} preview</div>
             <pre class="text-xs text-surface-300 whitespace-pre-wrap font-mono">${content}</pre>
         `;
     }

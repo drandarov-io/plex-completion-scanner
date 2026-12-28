@@ -4,19 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Plex Completion Scanner - Monitoring Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="./base.css">
 </head>
-<body class="bg-gray-900 text-gray-100 font-sans">
+<body class="text-gray-100 font-sans">
     <!-- Header -->
-    <header class="bg-gray-800 border-b border-gray-700">
+    <header class="bg-gray-900 border-b border-white/10">
         <div class="px-6 py-4">
-            <div class="flex items-center justify-between">
-                <h1 class="text-2xl font-bold text-plex">Plex Completion Scanner Monitoring</h1>
-                <div class="flex gap-4">
-                    <button id="refresh" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+            <div class="flex flex-wrap gap-4 items-center justify-between">
+                <h1 class="flex gap-3 items-center text-xl font-semibold"><span class="scanner-mark w-9 h-9 shrink-0" aria-hidden="true"></span>Plex Completion Scanner Monitoring</h1>
+                <div class="flex flex-wrap gap-2 text-sm">
+                    <button id="refresh" class="btn-primary px-4 py-2">
                         Aktualisieren
                     </button>
-                    <button id="reset" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg">
+                    <button id="reset" class="bg-red-500/10 hover:bg-red-500/20 text-red-300 px-4 py-2 rounded-lg">
                         Reset Metriken
                     </button>
                     <a href="./" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">
@@ -31,19 +32,19 @@
     <main class="p-6">
         <!-- Overview Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h3 class="text-gray-400 text-sm font-medium mb-2">Uptime</h3>
                 <p class="text-3xl font-bold text-white" id="uptime">-</p>
             </div>
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h3 class="text-gray-400 text-sm font-medium mb-2">Analysierte Serien</h3>
                 <p class="text-3xl font-bold text-plex" id="totalAnalyzed">0</p>
             </div>
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h3 class="text-gray-400 text-sm font-medium mb-2">Cache Hit Rate</h3>
                 <p class="text-3xl font-bold text-green-500" id="cacheHitRate">0%</p>
             </div>
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h3 class="text-gray-400 text-sm font-medium mb-2">Fehlerrate</h3>
                 <p class="text-3xl font-bold text-red-500" id="errorRate">0%</p>
             </div>
@@ -52,13 +53,13 @@
         <!-- Performance Charts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             <!-- Memory Usage Chart -->
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">Memory Usage (MB)</h2>
                 <canvas id="memoryChart"></canvas>
             </div>
 
             <!-- API Performance Chart -->
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">API Performance</h2>
                 <canvas id="apiChart"></canvas>
             </div>
@@ -67,7 +68,7 @@
         <!-- Detailed Stats -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- API Statistics -->
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">API Statistiken</h2>
                 <div id="apiStats" class="space-y-3">
                     <p class="text-gray-400">Lade Daten...</p>
@@ -75,7 +76,7 @@
             </div>
 
             <!-- Error Summary -->
-            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">Fehler-Übersicht</h2>
                 <div id="errorStats" class="space-y-3">
                     <p class="text-gray-400">Lade Daten...</p>
@@ -84,7 +85,7 @@
         </div>
 
         <!-- System Info -->
-        <div class="mt-6 bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <div class="mt-6 glass-effect rounded-xl p-5">
             <h2 class="text-xl font-semibold mb-4">System Information</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="systemInfo">
                 <div>

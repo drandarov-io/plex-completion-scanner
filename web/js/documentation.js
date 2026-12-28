@@ -1,31 +1,16 @@
 import './accent.js';
 
 document.getElementById('close').onclick = () => window.close();
-// Smooth scrolling for navigation
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    });
-});
 
-// Highlight active section
-const sections = document.querySelectorAll('section[id]');
-const navItems = document.querySelectorAll('.toc-item');
-
-window.addEventListener('scroll', () => {
-    let current = '';
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        if (scrollY >= (sectionTop - 100)) {
-            current = section.getAttribute('id');
-        }
-    });
-
-    navItems.forEach(item => {
-        item.classList.toggle('text-primary-500', item.getAttribute('href') === `#${current}`);
-    });
-});
+// Keep native fragment navigation and browser history when following a guide link.
+const headings = [...document.querySelectorAll('article h2')];
+const links = document.querySelectorAll('.contents-nav a');
+function highlightSection() {
+    const current = headings.findLast(heading => heading.getBoundingClientRect().top <= 32);
+    for (const link of links) {
+        if (current && link.hash === `#${current.id}`) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+    }
+}
+highlightSection();
+window.addEventListener('scroll', highlightSection);

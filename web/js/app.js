@@ -164,9 +164,8 @@
                     if (age < 24 * 60 * 60 * 1000) {
                         console.log(`Loading ${data.series.length} series from cache`);
                         state.series = data.series;
-                        state.filteredSeries = data.series;
                         calculateStats();
-                        renderSeries();
+                        filterSeries();
                         
                         // Update statistics overview
                         if (window.statisticsManager) {
@@ -251,7 +250,7 @@
         // Previous button
         paginationHTML += `
             <button data-page="${state.currentPage - 1}" 
-                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition ${state.currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}"
+                    aria-label="Previous page" class="page-btn px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     ${state.currentPage === 1 ? 'disabled' : ''}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -271,7 +270,7 @@
         
         if (startPage > 1) {
             paginationHTML += `
-                <button data-page="1" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">1</button>
+                <button data-page="1" class="page-btn px-3 py-2">1</button>
                 ${startPage > 2 ? '<span class="text-plex-light px-2">...</span>' : ''}
             `;
         }
@@ -280,7 +279,7 @@
             paginationHTML += `
                 <button data-page="${i}" 
                         ${i === state.currentPage ? 'aria-current="page"' : ''}
-                        class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">
+                        class="page-btn px-3 py-2">
                     ${i}
                 </button>
             `;
@@ -289,14 +288,14 @@
         if (endPage < state.totalPages) {
             paginationHTML += `
                 ${endPage < state.totalPages - 1 ? '<span class="text-plex-light px-2">...</span>' : ''}
-                <button data-page="${state.totalPages}" class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition">${state.totalPages}</button>
+                <button data-page="${state.totalPages}" class="page-btn px-3 py-2">${state.totalPages}</button>
             `;
         }
         
         // Next button
         paginationHTML += `
             <button data-page="${state.currentPage + 1}" 
-                    class="page-btn px-3 py-2 rounded-lg bg-gradient-to-r from-gray-600 to-gray-700 text-white transition ${state.currentPage === state.totalPages ? 'opacity-50 cursor-not-allowed' : ''}"
+                    aria-label="Next page" class="page-btn px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     ${state.currentPage === state.totalPages ? 'disabled' : ''}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -446,7 +445,7 @@
         if (scanText) scanText.textContent = 'Stop';
         if (scanTextShort) scanTextShort.textContent = 'Stop';
         if (scanBtn) {
-            scanBtn.classList.remove('btn-primary');
+            scanBtn.classList.remove('btn-secondary');
             scanBtn.classList.add('bg-red-600', 'text-white', 'hover:bg-red-700');
         }
         
@@ -460,7 +459,7 @@
             if (scanText) scanText.textContent = 'Scan Library';
             if (scanTextShort) scanTextShort.textContent = 'Scan';
             if (scanBtn) {
-                scanBtn.classList.add('btn-primary');
+                scanBtn.classList.add('btn-secondary');
                 scanBtn.classList.remove('bg-red-600', 'text-white', 'hover:bg-red-700');
                 scanBtn.disabled = false;
             }
@@ -544,17 +543,14 @@
                 
                 console.log('=== SETTING STATE ===');
                 state.series = data.series;
-                state.filteredSeries = data.series;
                 console.log('state.series.length:', state.series.length);
-                console.log('state.filteredSeries.length:', state.filteredSeries.length);
                 
                 // Save to cache after successful scan
                 window.saveToCache();
                 console.log('[Cache] Saved series to cache after scan');
                 
                 calculateStats();
-                renderSeries();
-                console.log('renderSeries() done');
+                filterSeries();
                 
                 // Update statistics overview
                 if (window.statisticsManager) {
@@ -774,17 +770,17 @@
             '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
         
         return `
-            <div class="series-card glass-effect rounded-xl p-6 cursor-pointer" data-series-id="${series.id}">
-                <div class="flex items-start justify-between gap-2 mb-4">
-                    <h3 class="text-lg font-semibold text-plex-white line-clamp-2">${escapeHtml(series.title)}</h3>
+            <div class="series-card glass-effect rounded-xl p-4 md:p-5" data-series-id="${series.id}">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <h3 class="text-lg leading-6 font-semibold text-plex-white line-clamp-2 break-words min-w-0">${escapeHtml(series.title)}</h3>
                     <div class="status-icon shrink-0 ${statusClass}">
                         ${statusIcon}
                     </div>
                 </div>
                 
-                <div class="space-y-2 text-sm">
+                <div class="space-y-1 text-sm">
                     <div class="flex justify-between">
-                        <span class="text-plex-light">Year:</span>
+                        <span class="text-plex-light">Year</span>
                         <span class="text-plex-white font-medium">
                             ${series.year ? (
                                 (series.seriesStatus === 'Ended' || series.seriesStatus === 'Canceled') ? 
@@ -801,35 +797,31 @@
                         </span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-plex-light">${series.unmatchedCount ? 'Seasons matched' : 'Seasons'}:</span>
+                        <span class="text-plex-light">${series.unmatchedCount ? 'Seasons matched' : 'Seasons'}</span>
                         <span class="text-plex-white">${series.season_count || 0}${series.totalSeasons ? ' of ' + series.totalSeasons : ''}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-plex-light">${series.unmatchedCount ? 'Episodes matched' : 'Episodes'}:</span>
+                        <span class="text-plex-light">${series.unmatchedCount ? 'Episodes matched' : 'Episodes'}</span>
                         <span class="text-plex-white">${series.episode_count || 0}${series.totalEpisodes ? ' of ' + series.totalEpisodes : ''}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-plex-light">Complete:</span>
+                        <span class="text-plex-light">Complete</span>
                         <span class="completion-percentage ${statusClass} font-semibold">${series.unmatchedCount ? 'Review numbering' : completion === -1 ? 'Unknown' : completion + '%'}</span>
                     </div>
                     ${series.unmatchedCount ? `<div class="text-sm text-amber-300">${series.unmatchedCount} unmatched in Plex</div>` : ''}
                     ${series.plexIds?.length > 1 ? `<div class="text-sm text-amber-300">Possible duplicates: ${series.plexIds.length} Plex entries</div>` : ''}
-                    ${series.missingSpecials ? `<div class="text-blue-400 text-sm font-semibold">${series.missingSpecials} missing special${series.missingSpecials === 1 ? '' : 's'}</div>` : ''}
+                    ${series.missingSpecials ? `<div class="text-blue-400 text-sm font-medium">${series.missingSpecials} missing special${series.missingSpecials === 1 ? '' : 's'}</div>` : ''}
                     ${series.episodeCheck === 'unavailable' ? '<div class="text-sm text-amber-400">Episode list unavailable</div>' : ''}
                 </div>
                 
-                <div class="mt-4 pt-4 border-t border-plex-gray">
+                <div class="mt-4 pt-3 border-t border-white/10">
                     <div class="flex space-x-2">
-                        <button data-action="analyze" data-series-id="${series.id}" class="series-analyze-btn btn-primary flex-1 py-2 px-3 rounded-lg text-sm flex items-center justify-center space-x-1" title="Analyze for missing episodes">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                            </svg>
+                        <button data-action="analyze" data-series-id="${series.id}" class="series-analyze-btn btn-tinted flex-1 h-9 px-3 text-sm font-medium flex items-center justify-center gap-2" title="Analyze for missing episodes">
+                            <i data-lucide="clipboard-list"></i>
                             <span>Analyze</span>
                         </button>
-                        <button data-action="details" data-series-id="${series.id}" aria-label="Series details" class="series-details-btn py-2 px-3 bg-plex-gray text-plex-white rounded-lg text-sm hover:bg-opacity-70 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
+                        <button data-action="details" data-series-id="${series.id}" aria-label="Series details" title="Series details" class="series-details-btn btn-secondary w-9 grid place-items-center">
+                            <i data-lucide="info"></i>
                         </button>
                     </div>
                     <div id="analysis-${series.id}" class="mt-4 hidden"></div>
@@ -1031,64 +1023,8 @@
     };
     
     window.applySorting = function() {
-        console.log('=== APPLYING SORTING ===');
-        
-        const sortSelect = document.getElementById('sort-select');
-        const groupBySelect = document.getElementById('group-by-select');
-        const secondarySort = document.getElementById('secondary-sort-select');
-        const reverseSort = document.getElementById('reverse-sort');
-        
-        if (!sortSelect) {
-            console.log('No sort select element found');
-            return;
-        }
-        
-        const sortOption = sortSelect.value;
-        const groupBy = groupBySelect ? groupBySelect.value : 'none';
-        const secondary = secondarySort ? secondarySort.value : null;
-        const reverse = reverseSort ? reverseSort.checked : false;
-        
-        console.log('Sort options:', {
-            sortOption,
-            groupBy,
-            secondary,
-            reverse,
-            originalCount: state.filteredSeries.length
-        });
-        
-        // Apply grouping first if selected
-        let sortedSeries = [...state.filteredSeries];
-        console.log('Starting with', sortedSeries.length, 'series');
-        
-        if (groupBy !== 'none') {
-            console.log('Applying grouping...');
-            sortedSeries = groupSeries(sortedSeries, groupBy);
-        }
-        
-        // Apply primary sort
-        console.log('Applying primary sort:', sortOption);
-        sortedSeries = sortSeries(sortedSeries, sortOption);
-        
-        // Apply secondary sort if grouping is active
-        if (groupBy !== 'none' && secondary) {
-            console.log('Applying secondary sort:', secondary);
-            sortedSeries = sortWithinGroups(sortedSeries, secondary, groupBy);
-        }
-        
-        // Apply reverse if checked
-        if (reverse) {
-            console.log('Reversing order');
-            sortedSeries.reverse();
-        }
-        
-        console.log('Final sorted series count:', sortedSeries.length);
-        console.log('Sample titles (first 3):', sortedSeries.slice(0, 3).map(s => s.title));
-        
-        state.filteredSeries = sortedSeries;
-        state.currentPage = 1; // Reset to first page
-        renderSeries();
-        
-        console.log('=== SORTING COMPLETE ===');
+        state.currentPage = 1;
+        filterSeries();
     };
     
     function sortSeries(series, sortOption) {
@@ -1213,8 +1149,7 @@
         Object.keys(groups).sort().forEach(key => {
             // Add group separator (could be rendered as a header in the UI)
             groups[key].forEach(s => {
-                s._groupKey = key; // Add group key for rendering
-                result.push(s);
+                result.push({ ...s, _groupKey: key });
             });
         });
         
@@ -1222,7 +1157,7 @@
         return result;
     }
     
-    function sortWithinGroups(series, sortOption, groupBy) {
+    function sortWithinGroups(series, sortOption) {
         const groups = {};
         
         // Group series
@@ -1287,7 +1222,6 @@
         document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
             const isActive = btn.getAttribute('data-filter') === filter;
             btn.classList.toggle('active', isActive);
-            btn.classList.toggle('text-surface-400', !isActive);
             btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
 
@@ -1326,6 +1260,14 @@
                 break;
         }
         
+        // Apply the visible controls to the full result before slicing it into pages.
+        const groupBy = document.getElementById('group-by-select')?.value ?? 'none';
+        const secondary = document.getElementById('secondary-sort-select')?.value;
+        if (groupBy !== 'none') filtered = groupSeries(filtered, groupBy);
+        filtered = sortSeries(filtered, document.getElementById('sort-select').value);
+        if (groupBy !== 'none' && secondary) filtered = sortWithinGroups(filtered, secondary);
+        if (document.getElementById('reverse-sort')?.checked) filtered.reverse();
+
         state.filteredSeries = filtered;
         renderSeries();
     }
@@ -1481,10 +1423,10 @@
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                         ${[[series.totalSeasons != null ? 'Seasons matched' : 'Plex seasons', series.season_count, series.totalSeasons],
                             [series.totalEpisodes != null ? 'Episodes matched' : 'Plex episodes', series.episode_count, series.totalEpisodes],
-                            ['Studio', series.studio], ['Genre', series.tags_genre?.replaceAll('|', ', ')]].map(([label, value, total]) => `
+                            ['Studio', series.studio], ['Genre', series.tags_genre?.split(/\s*[,|]\s*/).join(', ')]].map(([label, value, total]) => `
                             <div class="bg-black/25 rounded-lg p-3">
                                 <div class="text-xs text-plex-light mb-1">${label}</div>
-                                <div class="${total != null ? 'text-xl' : 'text-sm'} font-semibold">${escapeHtml(value ?? 'Unknown')}${total != null ? ' / ' + total : ''}</div>
+                                <div class="${total != null ? 'text-xl' : 'text-sm'} font-semibold break-words">${escapeHtml(value ?? 'Unknown')}${total != null ? ' / ' + total : ''}</div>
                             </div>`).join('')}
                     </div>
                     <div aria-live="polite">${loading ? '<p class="text-sm text-plex-light">Checking Plex episode numbers…</p>' :
@@ -1685,7 +1627,7 @@
                         Re-analyze All
                     </button>
                     <button data-action="close-modal" 
-                            class="py-3 px-6 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition shadow-md" title="Close this window">
+                            class="btn-secondary py-3 px-6" title="Close this window">
                         Cancel
                     </button>
                 </div>
@@ -1867,7 +1809,7 @@
                     </button>
                 </div>
                 <div class="relative w-full h-2 bg-plex-darker rounded-full overflow-hidden mt-3">
-                    <div id="analysis-progress" class="absolute left-0 top-0 h-full bg-primary-600 transition-all duration-300" style="width: 0%"></div>
+                    <div id="analysis-progress" class="absolute left-0 top-0 h-full bg-primary-500" style="width: 0%"></div>
                 </div>
                 <div id="current-series" class="text-xs text-plex-light mt-2"></div>
             `;
@@ -1929,9 +1871,7 @@
         const analyzeBtnRestore = document.getElementById('analyze-all-btn');
         if (analyzeBtnRestore) {
             analyzeBtnRestore.innerHTML = `
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                </svg>
+                <i data-lucide="clipboard-list"></i>
                 <span>Analyze All</span>
             `;
             analyzeBtnRestore.classList.add('btn-primary');
@@ -2272,7 +2212,7 @@
                         Clean Up Database
                     </button>
                     <button data-action="close-modal" 
-                            class="py-3 px-6 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition shadow-md" title="Close this window">
+                            class="btn-secondary py-3 px-6" title="Close this window">
                         Cancel
                     </button>
                 </div>
@@ -2428,7 +2368,7 @@
                         Clear Cache
                     </button>
                     <button data-action="close-modal" 
-                            class="py-3 px-6 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition shadow-md" title="Close this window">
+                            class="btn-secondary py-3 px-6" title="Close this window">
                         Cancel
                     </button>
                 </div>
@@ -2578,7 +2518,7 @@
                        type === 'error' ? 'bg-red-600' : 
                        type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600';
         
-        toast.className = `fixed bottom-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-pulse`;
+        toast.className = `fixed bottom-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in`;
         toast.innerHTML = `
             <div class="flex items-center space-x-2">
                 ${type === 'success' ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' :
@@ -2627,9 +2567,8 @@
     // Export displaySeries for advanced search
     window.displaySeries = function(series) {
         state.series = series;
-        state.filteredSeries = series;
         state.currentPage = 1;
         updateStats();
-        renderSeries();
+        filterSeries();
     };
 })();

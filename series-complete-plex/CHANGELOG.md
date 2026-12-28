@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- Compare aired episodes by season and episode number. Report missing specials separately and flag uncertain numbering for review.
+- Keep shows with different release years separate. Distinguish unavailable comparisons from complete series.
+- Stop and resume library analysis. Keep the selected sort order when filtering or reloading cached results.
+- Keep stored credentials out of the browser and require explicit consent for OpenAI requests.
+- Update the scanner interface, add a browser-local accent color and include an illustrated user guide.
+- Build the Home Assistant app from the checked-out source. Existing app and integration identifiers stay unchanged.
+
 ## 2.6.10
 
 Maintenance, security audit and bug-fix release.

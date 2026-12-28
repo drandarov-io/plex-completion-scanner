@@ -82,8 +82,10 @@ async function exportMissingEpisodesPDF(seriesData) {
         doc.setFontSize(8);
         doc.setTextColor(...lightGray);
         doc.setFont(undefined, 'italic');
-        doc.text('© 2025-2026 by Andreas Wendorf', pageWidth / 2, footerY, { align: 'center' });
-        doc.text('Generated with Plex Completion Scanner', pageWidth / 2, footerY + 3, { align: 'center' });
+        doc.text('Plex Completion Scanner | Maintained by drandarov-io', pageWidth / 2, footerY, { align: 'center' });
+        doc.textWithLink('Fork of Series Complete for Plex', pageWidth / 2, footerY + 4, {
+            align: 'center', url: 'https://github.com/akustikrausch/series-complete-for-plex'
+        });
     }
     
     // Add summary statistics

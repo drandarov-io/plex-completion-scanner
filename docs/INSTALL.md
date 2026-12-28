@@ -2,7 +2,17 @@
 
 ## Standalone
 
-Follow the [quick start](../README.md#quick-start). Use a supported Node.js release satisfying `>=22.13`. Run `npm ci` after dependency updates and `npm run build` after frontend changes. `npm start` serves the compiled frontend and opens the browser on Windows. `npm run dev` watches the server and serves Vite without opening a browser.
+Use a supported Node.js release satisfying `>=22.13`. Run these commands from a terminal:
+
+```sh
+git clone https://github.com/drandarov-io/plex-completion-scanner.git
+cd plex-completion-scanner
+npm ci
+npm run build
+npm start
+```
+
+Open [localhost:3000](http://localhost:3000) and follow the [user guide](GUIDE.md#connect-your-library). On Windows the browser opens automatically. For development, `npm run dev` watches the server and serves Vite without opening a browser.
 
 The first launch creates `config.json` from [defaults](../src/config/config.default.json). If `config.local.json` already exists, it takes precedence. Set `APP_DATA_DIR` to move configuration, provider caches, usage statistics and analysis results to a writable directory outside the checkout. Protect this directory and any backups.
 

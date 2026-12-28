@@ -3,6 +3,12 @@
 !package-lock.json
 !vite.config.mjs
 !tailwind.config.js
+!docs/pages.mjs
+!docs/GUIDE.md
+!docs/library.webp
+!docs/connections.webp
+!docs/image_1.png
+!docs/image_2.png
 !server.js
 !src/config/config.default.json
 !src/**/*.js

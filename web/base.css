@@ -1,10 +1,77 @@
+@import '@fontsource-variable/dm-sans';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+    --accent-rgb: 229 160 13;
+    --accent-readable: var(--accent-rgb);
     --accent: rgb(var(--accent-rgb));
     --accent-text: rgb(var(--accent-readable));
     --accent-light: color-mix(in srgb, var(--accent-text) 80%, white);
+    --hairline: rgb(255 255 255 / 9%);
     accent-color: var(--accent);
+    color-scheme: dark;
+    font-variant-numeric: tabular-nums;
+}
+
+body {
+    background-color: theme('colors.surface.950');
+}
+
+.glass-effect {
+    /* Offset the centers horizontally to stretch the tint along the top and bottom.
+       Opaque stops avoid visible steps in low-alpha gradients. */
+    --panel: theme('colors.surface.800');
+    background-color: var(--panel);
+    background-image:
+        radial-gradient(ellipse farthest-corner at 120% 80%,
+            var(--panel) 53%,
+            color-mix(in srgb, var(--accent) 0.6%, var(--panel)) 64%,
+            color-mix(in srgb, var(--accent) 2.5%, var(--panel)) 80%,
+            color-mix(in srgb, var(--accent) 6%, var(--panel))),
+        radial-gradient(ellipse farthest-corner at -20% 20%,
+            var(--panel) 53%,
+            color-mix(in srgb, var(--accent) 0.4%, var(--panel)) 64%,
+            color-mix(in srgb, var(--accent) 1.7%, var(--panel)) 80%,
+            color-mix(in srgb, var(--accent) 4%, var(--panel)));
+    background-blend-mode: lighten;
+    border: 1px solid var(--hairline);
+}
+
+.scanner-mark {
+    background-color: var(--accent-text);
+    mask: url('./favicon.svg') center / contain no-repeat;
+}
+
+/* Keep a small tonal shift without a bevel, including at low contrast. */
+.btn-primary,
+.page-btn[aria-current],
+.filter-btn.active,
+.status-pill.active {
+    background: linear-gradient(
+        color-mix(in srgb, var(--accent), white var(--accent-highlight, 9%)),
+        color-mix(in srgb, var(--accent), black var(--accent-shade, 3%)));
+    color: var(--on-accent, black);
+}
+
+.btn-primary {
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+.btn-primary:enabled:hover {
+    outline: 1px solid var(--accent-light);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-in, .animate-slide-up {
+        animation: none;
+    }
 }

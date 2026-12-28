@@ -103,9 +103,9 @@ class SeriesCompleteSensor(
         self._attr_device_info = {
             "identifiers": {(DOMAIN, coordinator.config_entry.entry_id)},
             "name": "Plex Completion Scanner",
-            "manufacturer": "Andreas Wendorf",
+            "manufacturer": "drandarov-io",
             "model": "Series Complete",
-            "sw_version": "2.6.10",
+            "sw_version": "3.0.0",
             "configuration_url": f"http://{coordinator._host}:{coordinator._port}",
         }
 

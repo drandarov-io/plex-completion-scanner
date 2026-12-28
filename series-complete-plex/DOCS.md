@@ -1,6 +1,6 @@
-# Plex Completion Scanner
+# Home Assistant
 
-Analyze your Plex TV library for missing episodes. Connects to your Plex server over the network via REST API.
+Add `https://github.com/drandarov-io/plex-completion-scanner` to the Home Assistant app store repositories. Install Plex Completion Scanner, configure the server and provider settings below, then start the app. The app connects to Plex over HTTP and opens through ingress.
 
 ## Configuration
 

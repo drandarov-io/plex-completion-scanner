@@ -1,5 +1,5 @@
 import Chart from 'chart.js/auto';
-import './accent.js';
+import { accentInk } from './accent.js';
 import './base-path.js';
 document.getElementById('refresh').onclick = refreshData;
 document.getElementById('reset').onclick = resetMetrics;
@@ -50,8 +50,8 @@ function updateMemoryChart(data) {
             datasets: [{
                 label: 'Memory (MB)',
                 data: memoryData,
-                borderColor: '#9B59B6',
-                backgroundColor: 'rgba(229, 160, 13, 0.1)',
+                borderColor: accentInk,
+                backgroundColor: `${accentInk}1a`,
                 tension: 0.3
             }]
         },
@@ -98,12 +98,12 @@ function updateAPIChart(data) {
             datasets: [{
                 label: 'API Calls',
                 data: calls,
-                backgroundColor: '#3B82F6',
+                backgroundColor: accentInk,
                 yAxisID: 'y'
             }, {
                 label: 'Avg Time (ms)',
                 data: avgTimes,
-                backgroundColor: '#10B981',
+                backgroundColor: '#86868d',
                 yAxisID: 'y1'
             }]
         },

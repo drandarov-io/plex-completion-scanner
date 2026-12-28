@@ -1,4 +1,18 @@
 import Chart from 'chart.js/auto';
+import { accentInk } from './accent.js';
+
+// Keep each studio's slice and its table key the same color.
+const networkColors = [
+    '#68bba2', '#7da8db', '#b098d0', '#e4b66d', '#d78184',
+    '#73c5d1', '#cc89af', '#aac87a', '#d7966a', '#8a92d8',
+    '#63b9bc', '#b983c9', '#79bd83', '#dbcb6f', '#cd7087'
+];
+
+const chartAxes = {
+    x: { ticks: { color: '#b2b2b6' }, grid: { color: '#ffffff12' } },
+    y: { ticks: { color: '#b2b2b6' }, grid: { color: '#ffffff12' } }
+};
+
 // Statistics Manager - Comprehensive Analytics System
 class StatisticsManager {
     constructor() {
@@ -162,7 +176,7 @@ class StatisticsManager {
                 <!-- Progress Bar -->
                 <div class="flex items-center space-x-3">
                     <div class="flex-1 bg-plex-gray rounded-full h-2 overflow-hidden">
-                        <div id="completion-progress" class="h-full bg-gradient-to-r from-primary-500 to-green-500 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        <div id="completion-progress" class="h-full bg-primary-500 rounded-full" style="width: 0%"></div>
                     </div>
                     <span id="completion-percentage" class="text-sm font-semibold text-plex-white min-w-12">0%</span>
                 </div>
@@ -216,25 +230,22 @@ class StatisticsManager {
 
         const page = document.createElement('div');
         page.id = 'analytics-page';
-        page.className = 'hidden fixed inset-0 bg-black bg-opacity-50 z-50 overflow-y-auto';
+        page.className = 'hidden fixed inset-0 bg-plex-darker z-50 overflow-y-auto';
 
         page.innerHTML = `
             <div class="min-h-screen py-8">
                 <div class="container mx-auto px-4 max-w-7xl">
                     <!-- Header -->
-                    <div class="glass-effect rounded-xl p-6 mb-6">
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <h1 class="text-3xl font-bold text-plex-white mb-2">Library Analytics</h1>
-                                <p class="text-plex-light">Comprehensive statistics and insights for your Plex library</p>
-                            </div>
-                            <div class="flex items-center space-x-4">
+                    <div class="glass-effect rounded-xl p-4 mb-4">
+                        <div class="flex flex-wrap gap-3 justify-between items-center">
+                            <h1 class="text-xl font-semibold text-plex-white">Library insights</h1>
+                            <div class="flex items-center gap-3">
                                 <button data-action="refresh-statistics"
-                                    class="btn-primary px-4 py-2 rounded-lg flex items-center space-x-2">
+                                    class="btn-primary px-3 py-2 text-sm flex items-center gap-2">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                     </svg>
-                                    <span>Refresh Stats</span>
+                                    <span>Refresh</span>
                                 </button>
                                 <button data-action="close-analytics"
                                     class="text-plex-light hover:text-primary-500 transition" title="Close analytics" aria-label="Close analytics">
@@ -247,27 +258,27 @@ class StatisticsManager {
                     </div>
 
                     <!-- Overview Cards -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                         <div class="glass-effect rounded-xl p-6 text-center">
-                            <div class="text-3xl font-bold text-blue-400 mb-2" id="analytics-total-series">0</div>
+                            <div class="text-2xl sm:text-3xl font-medium mb-1" id="analytics-total-series">0</div>
                             <div class="text-plex-light">Total Series</div>
                         </div>
                         <div class="glass-effect rounded-xl p-6 text-center">
-                            <div class="text-3xl font-bold text-green-400 mb-2" id="analytics-total-episodes">0</div>
+                            <div class="text-2xl sm:text-3xl font-medium mb-1" id="analytics-total-episodes">0</div>
                             <div class="text-plex-light">Total Episodes</div>
                         </div>
                         <div class="glass-effect rounded-xl p-6 text-center">
-                            <div class="text-3xl font-bold text-primary-500 mb-2" id="analytics-completion-rate">0%</div>
+                            <div class="text-2xl sm:text-3xl font-medium text-primary-500 mb-1" id="analytics-completion-rate">0%</div>
                             <div class="text-plex-light">Completion Rate</div>
                         </div>
                         <div class="glass-effect rounded-xl p-6 text-center">
-                            <div class="text-3xl font-bold text-amber-400 mb-2" id="analytics-missing-episodes">0</div>
+                            <div class="text-2xl sm:text-3xl font-medium status-warning mb-1" id="analytics-missing-episodes">0</div>
                             <div class="text-plex-light">Missing Episodes</div>
                         </div>
                     </div>
 
                     <!-- Charts Grid -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                         <!-- Completion Chart -->
                         <div class="glass-effect rounded-xl p-6">
                             <h3 class="text-xl font-semibold text-plex-white mb-4">Completion Status</h3>
@@ -444,7 +455,7 @@ class StatisticsManager {
                 labels: ['Complete', 'Incomplete'],
                 datasets: [{
                     data: [stats.completeSeries, stats.totalSeries - stats.completeSeries],
-                    backgroundColor: ['#4ade80', '#f87171'],
+                    backgroundColor: ['#52cf99', '#fbbf24'],
                     borderWidth: 0
                 }]
             },
@@ -454,7 +465,7 @@ class StatisticsManager {
                 plugins: {
                     legend: {
                         position: 'bottom',
-                        labels: { color: '#ffffff' }
+                        labels: { color: '#d4d4d6' }
                     }
                 }
             }
@@ -479,8 +490,8 @@ class StatisticsManager {
                 datasets: [{
                     label: 'Series Count',
                     data: sortedDecades.map(([, count]) => count),
-                    borderColor: '#e5a00d',
-                    backgroundColor: '#e5a00d33',
+                    borderColor: accentInk,
+                    backgroundColor: `${accentInk}1a`,
                     fill: true,
                     tension: 0.4
                 }]
@@ -491,10 +502,7 @@ class StatisticsManager {
                 plugins: {
                     legend: { display: false }
                 },
-                scales: {
-                    x: { ticks: { color: '#ffffff' } },
-                    y: { ticks: { color: '#ffffff' } }
-                }
+                scales: chartAxes
             }
         });
     }
@@ -513,11 +521,6 @@ class StatisticsManager {
 
         if (genres.length === 0) return;
 
-        const colors = [
-            '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444',
-            '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1'
-        ];
-
         this.chartInstances.genres = new Chart(ctx, {
             type: 'bar',
             data: {
@@ -525,8 +528,8 @@ class StatisticsManager {
                 datasets: [{
                     label: 'Series Count',
                     data: genres.map(([, count]) => count),
-                    backgroundColor: colors,
-                    borderRadius: 6,
+                    backgroundColor: genres.map(([, count]) => count === genres[0][1] ? accentInk : '#797980'),
+                    borderRadius: 3,
                     borderSkipped: false
                 }]
             },
@@ -544,10 +547,7 @@ class StatisticsManager {
                         }
                     }
                 },
-                scales: {
-                    x: { ticks: { color: '#ffffff' } },
-                    y: { ticks: { color: '#ffffff' } }
-                }
+                scales: chartAxes
             }
         });
     }
@@ -568,18 +568,13 @@ class StatisticsManager {
 
         if (sortedNetworks.length === 0) return;
 
-        const colors = [
-            '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444',
-            '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1'
-        ];
-
         this.chartInstances.networks = new Chart(ctx, {
             type: 'doughnut',
             data: {
                 labels: sortedNetworks.map(([name]) => name.length > 15 ? name.substring(0, 15) + '...' : name),
                 datasets: [{
                     data: sortedNetworks.map(([, count]) => count),
-                    backgroundColor: colors,
+                    backgroundColor: networkColors,
                     borderWidth: 0
                 }]
             },
@@ -619,15 +614,9 @@ class StatisticsManager {
 
         const total = sortedNetworks.reduce((sum, [, count]) => sum + count, 0);
 
-        const colors = [
-            '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444',
-            '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1',
-            '#14b8a6', '#a855f7', '#22c55e', '#eab308', '#f43f5e'
-        ];
-
         container.innerHTML = sortedNetworks.map(([name, count], index) => {
             const percentage = Math.round((count / total) * 100);
-            const color = colors[index % colors.length];
+            const color = networkColors[index];
             return `
                 <div class="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-plex-gray/20 transition">
                     <div class="flex items-center space-x-3">

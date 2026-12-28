@@ -1,11 +1,11 @@
 import {
-    createIcons, AlertTriangle, BarChart3, CheckCircle, Check, CircleDot, ClipboardList,
-    Database, Download, Film, Layers, RefreshCw, Search, Settings2, Settings, SlidersHorizontal, Star
+    createIcons, AlertTriangle, BarChart3, Check, ClipboardList, Database, Download, Info,
+    RefreshCw, Search, Settings2, Settings, SlidersHorizontal, Star
 } from 'lucide';
 
 const icons = {
-    AlertTriangle, BarChart3, CheckCircle, Check, CircleDot, ClipboardList,
-    Database, Download, Film, Layers, RefreshCw, Search, Settings2, Settings, SlidersHorizontal, Star
+    AlertTriangle, BarChart3, Check, ClipboardList, Database, Download, Info,
+    RefreshCw, Search, Settings2, Settings, SlidersHorizontal, Star
 };
 
 // Only replace newly inserted placeholders, never the SVGs created by Lucide.

@@ -1,6 +1,7 @@
 export const DEFAULT_ACCENT = '#e5a00d';
 export const ACCENT_KEY = 'accentColor';
 export let accentColor;
+export let accentInk;
 
 export function applyAccent(color) {
     const channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
@@ -16,12 +17,14 @@ export function applyAccent(color) {
     // Preserve the chosen fill, but lighten dark text accents against the dark panels.
     const style = document.documentElement.style;
     const readable = luminance < 0.35 ? channels.map(c => Math.round(153 + c * 0.4)) : channels;
+    // Canvas charts need a resolved color rather than a CSS variable.
+    accentInk = '#' + readable.map(c => c.toString(16).padStart(2, '0')).join('');
     style.setProperty('--accent-rgb', channels.join(' '));
     style.setProperty('--accent-readable', readable.join(' '));
     style.setProperty('--on-accent', light ? 'black' : 'white');
     // Near the contrast crossover, shade only away from the label color.
-    style.setProperty('--accent-highlight', light ? '33%' : luminance < 0.08 ? '12%' : '0%');
-    style.setProperty('--accent-shade', !light ? '24%' : luminance > 0.25 ? '10%' : '0%');
+    style.setProperty('--accent-highlight', light ? '9%' : luminance < 0.08 ? '6%' : '0%');
+    style.setProperty('--accent-shade', !light ? '8%' : luminance > 0.25 ? '3%' : '0%');
     accentColor = color;
 }
 

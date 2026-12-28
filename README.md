@@ -1,4 +1,4 @@
-# Plex Completion Scanner
+# ![Plex Completion Scanner](docs/banner.webp)
 
 [![Latest release](https://img.shields.io/github/v/release/drandarov-io/plex-completion-scanner?label=release&color=18794e)](https://github.com/drandarov-io/plex-completion-scanner/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/drandarov-io/plex-completion-scanner/validate.yaml?branch=main&label=CI)](https://github.com/drandarov-io/plex-completion-scanner/actions/workflows/validate.yaml)
@@ -10,8 +10,8 @@
 Compare a Plex TV library with aired episodes from TMDb or TheTVDB. The scanner reads Plex without changing library metadata or files. Run it locally, in Docker, or as a Home Assistant app.
 
 <p align="center">
-  <a href="docs/image_1.png"><img src="docs/image_1.png" width="48%" alt="Berserk episode review comparing Plex and TMDb numbering for season two"></a>
-  <a href="docs/image_2.png"><img src="docs/image_2.png" width="49.6%" alt="Person of Interest season coverage with missing episodes and air dates"></a>
+  <a href="docs/image_1.png"><img src="docs/image_1.png" width="49%" alt="Berserk season two: Plex lists episodes 13–24 while TMDb lists 1–12"></a>
+  <a href="docs/image_2.png"><img src="docs/image_2.png" width="49%" alt="Person of Interest: 17 missing episodes in season three, with titles and air dates"></a>
 </p>
 
 ## Quick start
@@ -50,8 +50,16 @@ Different release years remain separate. Copies with the same title and year are
 
 See [installation and configuration](docs/INSTALL.md), [Home Assistant app settings](series-complete-plex/DOCS.md) and [security](SECURITY.md). Standalone access defaults to loopback and has no application login. OpenAI is optional and disabled by default.
 
+## Documentation
+
+Open **Settings > User Guide** in the scanner or read the [user guide](docs/GUIDE.md). The [installation guide](docs/INSTALL.md), [Home Assistant guide](series-complete-plex/DOCS.md) and [security notes](SECURITY.md) also work as standalone Markdown.
+
+After `npm ci`, run `npm run build:docs` to generate the four HTML pages in `build/docs/`. Publish that folder's contents together, including `assets/`, at the root of a static host or under a subpath. The site does not need a scanner server or access to Plex.
+
 ## Credits and license
 
-Fork of [Series Complete for Plex](https://github.com/akustikrausch/series-complete-for-plex) by Andreas Wendorf. Distributed under [GPL-3.0](LICENSE).
+> [!NOTE]
+> [drandarov-io](https://github.com/drandarov-io) maintains this fork of [Series Complete for Plex](https://github.com/akustikrausch/series-complete-for-plex).
+> Original project © 2025–2026 Andreas Wendorf. Distributed under [GPL-3.0](LICENSE).
 
 This project is not affiliated with Plex, TMDb or TheTVDB. This product uses the TMDb API but is not endorsed or certified by TMDb.

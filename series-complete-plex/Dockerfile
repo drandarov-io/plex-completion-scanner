@@ -6,6 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY vite.config.mjs tailwind.config.js ./
+COPY docs/ docs/
 COPY web/ web/
 RUN npm run build
 

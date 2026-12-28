@@ -34,10 +34,10 @@ class AdvancedSearch {
         searchPanel.setAttribute('aria-modal', 'true');
         searchPanel.setAttribute('aria-label', 'Filter Series');
         searchPanel.innerHTML = `
-            <div class="glass-effect rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col animate-slide-up" style="animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1)">
+            <div class="glass-effect rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col animate-slide-up">
                 <!-- Header -->
                 <div class="flex items-center justify-between p-5 pb-4 border-b border-white/[0.06]">
-                    <h2 class="text-lg font-bold text-white tracking-tight flex items-center gap-2.5">
+                    <h2 class="text-lg font-semibold flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-primary-500/10 border border-primary-500/20 flex items-center justify-center">
                             <svg class="w-4 h-4 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
@@ -56,7 +56,7 @@ class AdvancedSearch {
                 <div class="flex-1 overflow-y-auto p-5 space-y-5">
                     <!-- Search Query -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-semibold text-surface-500 uppercase tracking-wider">Search</label>
+                        <label class="text-xs font-medium text-surface-400">Search</label>
                         <div class="relative">
                             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -69,7 +69,7 @@ class AdvancedSearch {
 
                     <!-- Status Filter (pill buttons) -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-semibold text-surface-500 uppercase tracking-wider">Status</label>
+                        <label class="text-xs font-medium text-surface-400">Status</label>
                         <div class="flex gap-2" id="status-filter-group">
                             <button data-status="all" class="status-pill active px-4 py-1.5 rounded-lg text-xs font-medium transition-all">All</button>
                             <button data-status="complete" class="status-pill px-4 py-1.5 rounded-lg text-xs font-medium transition-all">Complete</button>
@@ -80,7 +80,7 @@ class AdvancedSearch {
 
                     <!-- Year Range -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-semibold text-surface-500 uppercase tracking-wider">Year Range</label>
+                        <label class="text-xs font-medium text-surface-400">Year range</label>
                         <div class="flex items-center gap-2">
                             <input type="number" id="year-start" min="1950" max="2030"
                                 placeholder="From" class="flex-1 h-10 px-3 bg-white/[0.03] text-white rounded-xl border border-white/[0.06] focus:border-primary-500/50 text-sm placeholder-surface-500">
@@ -92,7 +92,7 @@ class AdvancedSearch {
 
                     <!-- Genres (clickable tags) -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-semibold text-surface-500 uppercase tracking-wider">Genres</label>
+                        <label class="text-xs font-medium text-surface-400">Genres</label>
                         <div id="genre-filters" class="flex flex-wrap gap-1.5">
                             <!-- Genre tags populated dynamically -->
                         </div>
@@ -100,7 +100,7 @@ class AdvancedSearch {
 
                     <!-- Networks (clickable tags) -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-semibold text-surface-500 uppercase tracking-wider">Networks</label>
+                        <label class="text-xs font-medium text-surface-400">Networks</label>
                         <div id="network-filters" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                             <!-- Network tags populated dynamically -->
                         </div>

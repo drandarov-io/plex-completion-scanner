@@ -9,165 +9,109 @@
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="apple-touch-icon" href="favicon.svg">
+    <link rel="apple-touch-icon" href="./icon.png">
 
+    <link rel="stylesheet" href="./base.css">
+    <link rel="stylesheet" href="./app.css">
+    <script type="module" src="./js/accent.js" blocking="render"></script>
     <script type="module" src="./main.js"></script>
 </head>
 <body class="font-sans text-app-white min-h-screen antialiased">
     <!-- Header -->
-    <header class="glass-effect sticky top-0 z-50">
-        <div class="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
-            <div class="flex items-center justify-between">
-                <!-- Logo -->
-                <div class="flex items-center space-x-3">
-                    <img src="icon.png" alt="" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg shadow-primary-500/20">
-                    <div>
-                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Plex Completion Scanner</h1>
-                        <p class="text-[10px] sm:text-xs text-surface-500 font-medium tracking-wider uppercase">Plex Library Analyzer</p>
-                    </div>
+    <header class="glass-effect sm:sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <h1 class="flex items-center gap-3 text-lg font-semibold">
+                <span class="scanner-mark w-9 h-9" aria-hidden="true"></span>
+                Plex Completion Scanner
+            </h1>
+
+            <dl class="order-last lg:order-none flex justify-between w-full lg:w-auto lg:gap-5 xl:gap-8 text-xs text-surface-400">
+                <div class="flex flex-row-reverse lg:flex-col-reverse items-center gap-1 lg:gap-0">
+                    <dt>Series</dt>
+                    <dd class="text-sm lg:text-xl font-medium text-plex-white" id="stat-series">0</dd>
                 </div>
-
-                <!-- Stats — Desktop -->
-                <div class="hidden md:flex items-center gap-4 lg:gap-8 flex-shrink min-w-0">
-                    <div class="text-center group">
-                        <div class="text-xl lg:text-2xl font-bold text-primary-400 stat-value tabular-nums" id="stat-series">0</div>
-                        <div class="text-[10px] text-surface-500 font-medium uppercase tracking-wider">Series</div>
-                    </div>
-                    <div class="w-px h-8 bg-white/5"></div>
-                    <div class="text-center">
-                        <div class="text-xl lg:text-2xl font-bold text-emerald-400 stat-value tabular-nums" id="stat-complete">0</div>
-                        <div class="text-[10px] text-surface-500 font-medium uppercase tracking-wider">Complete</div>
-                    </div>
-                    <div class="w-px h-8 bg-white/5"></div>
-                    <div class="text-center">
-                        <div class="text-xl lg:text-2xl font-bold text-amber-400 stat-value tabular-nums" id="stat-incomplete">0</div>
-                        <div class="text-[10px] text-surface-500 font-medium uppercase tracking-wider">Incomplete</div>
-                    </div>
+                <div class="flex flex-row-reverse lg:flex-col-reverse items-center gap-1 lg:gap-0">
+                    <dt>Complete</dt>
+                    <dd class="text-sm lg:text-xl font-medium status-complete" id="stat-complete">0</dd>
                 </div>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                    <button id="scan-library-btn" class="btn-primary px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm" aria-label="Scan Plex library for TV series" title="Scan your Plex library for TV series">
-                        <i id="scan-icon" data-lucide="database" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                        <div id="scan-spinner" class="hidden animate-spin rounded-full h-3.5 w-3.5 sm:h-4 sm:w-4 border-2 border-white/30 border-t-white"></div>
-                        <span id="scan-text" class="hidden sm:inline font-semibold">Scan Library</span>
-                        <span id="scan-text-short" class="sm:hidden font-semibold">Scan</span>
-                    </button>
-
-                    <button id="analyze-all-btn" class="btn-primary px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 hidden text-xs sm:text-sm" aria-label="Analyze all series for missing episodes" title="Analyze all series for missing episodes">
-                        <i data-lucide="clipboard-list" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                        <span class="font-semibold">Analyze All</span>
-                    </button>
-
-                    <div class="w-px h-6 bg-white/5 hidden sm:block"></div>
-
-                    <button id="refresh-cache-btn" class="btn-secondary p-2 sm:p-2.5 rounded-xl" aria-label="Reload from cache" title="Reload from cache">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                    </button>
-
-                    <button id="insights-btn" class="btn-secondary px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl flex items-center gap-2" aria-label="View library insights and statistics" title="View library insights and statistics">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                        <span class="hidden lg:inline text-sm font-medium">Insights</span>
-                    </button>
-
-                    <button id="settings-btn" class="btn-secondary p-2 sm:p-2.5 rounded-xl" aria-label="Open settings" title="Open application settings">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                    </button>
+                <div class="flex flex-row-reverse lg:flex-col-reverse items-center gap-1 lg:gap-0">
+                    <dt>Incomplete</dt>
+                    <dd class="text-sm lg:text-xl font-medium status-warning" id="stat-incomplete">0</dd>
                 </div>
+            </dl>
+
+            <div class="flex items-center gap-1 min-[380px]:gap-2 w-full sm:w-auto text-sm font-medium">
+                <button id="scan-library-btn" class="btn-secondary px-2 md:px-3 flex items-center gap-2" aria-label="Scan Plex library for TV series" title="Scan your Plex library for TV series">
+                    <i id="scan-icon" data-lucide="database"></i>
+                    <div id="scan-spinner" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white/30 border-t-white"></div>
+                    <span id="scan-text" class="hidden md:inline">Scan Library</span>
+                    <span id="scan-text-short" class="md:hidden">Scan</span>
+                </button>
+
+                <button id="analyze-all-btn" class="btn-primary px-3 md:px-4 flex items-center gap-2 hidden" aria-label="Analyze all series for missing episodes" title="Analyze all series for missing episodes">
+                    <i data-lucide="clipboard-list"></i>
+                    <span>Analyze All</span>
+                </button>
+
+                <button id="refresh-cache-btn" class="btn-secondary min-w-9 ml-auto sm:ml-2 grid place-items-center" aria-label="Reload from cache" title="Reload from cache">
+                    <i data-lucide="refresh-cw"></i>
+                </button>
+
+                <button id="insights-btn" class="btn-secondary min-w-9 xl:px-3 flex items-center justify-center gap-2" aria-label="View library insights and statistics" title="View library insights and statistics">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span class="hidden xl:inline">Insights</span>
+                </button>
+
+                <button id="settings-btn" class="btn-secondary min-w-9 grid place-items-center" aria-label="Open settings" title="Open application settings">
+                    <i data-lucide="settings"></i>
+                </button>
             </div>
         </div>
-        <!-- Accent line -->
-        <div class="header-accent"></div>
     </header>
-
-    <!-- Mobile Stats Bar -->
-    <div class="md:hidden glass-effect border-b border-white/5">
-        <div class="container mx-auto px-4 py-2.5">
-            <div class="flex items-center justify-around">
-                <div class="text-center">
-                    <div class="text-base font-bold text-primary-400 tabular-nums" id="stat-series-mobile">0</div>
-                    <div class="text-[9px] text-surface-500 font-medium uppercase tracking-wider">Series</div>
-                </div>
-                <div class="w-px h-6 bg-white/5"></div>
-                <div class="text-center">
-                    <div class="text-base font-bold text-emerald-400 tabular-nums" id="stat-complete-mobile">0</div>
-                    <div class="text-[9px] text-surface-500 font-medium uppercase tracking-wider">Complete</div>
-                </div>
-                <div class="w-px h-6 bg-white/5"></div>
-                <div class="text-center">
-                    <div class="text-base font-bold text-amber-400 tabular-nums" id="stat-incomplete-mobile">0</div>
-                    <div class="text-[9px] text-surface-500 font-medium uppercase tracking-wider">Incomplete</div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Main Content -->
     <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Search and Filters -->
-        <div class="space-y-3 mb-8">
-
-            <!-- Row 1: Search Bar -->
-            <div class="relative group">
-                <i data-lucide="search" class="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-surface-500 group-focus-within:text-primary-400 transition-colors pointer-events-none"></i>
-                <input type="text" id="search-input" placeholder="Search series by name..."
-                       aria-label="Search series"
-                       class="w-full h-11 pl-11 pr-4 bg-white/[0.03] backdrop-blur-xl rounded-xl text-white placeholder-surface-500 border border-white/[0.06] focus:border-primary-500/50 focus:bg-white/[0.05] transition-all text-sm">
-            </div>
-
-            <!-- Row 2: Filters + Actions -->
-            <div class="flex flex-col sm:flex-row gap-2.5">
-                <!-- Filter Segments -->
-                <div class="inline-flex flex-wrap p-0.5 bg-white/[0.03] backdrop-blur-xl rounded-xl border border-white/[0.06]" role="group" aria-label="Filter series by completion status">
-                    <button data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5" aria-pressed="true">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                        <span>All</span>
-                    </button>
-                    <button data-filter="complete" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-surface-400 hover:text-white" aria-pressed="false">
-                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                        <span>Complete</span>
-                    </button>
-                    <button data-filter="incomplete" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-surface-400 hover:text-white" aria-pressed="false">
-                        <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
-                        <span>Incomplete</span>
-                    </button>
-                    <button data-filter="critical" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-surface-400 hover:text-white" aria-pressed="false">
-                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">Critical</span>
-                    </button>
-                    <button data-filter="unknown" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-surface-400 hover:text-white" aria-pressed="false">Unknown</button>
-                    <button data-filter="review" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-surface-400 hover:text-white" aria-pressed="false" title="Numbering conflicts or possible duplicate Plex entries">Review</button>
-                    <button data-filter="specials" class="filter-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5" aria-pressed="false">
-                        <i data-lucide="star" class="w-3.5 h-3.5"></i>
-                        <span>Missing Specials</span>
-                    </button>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="w-full flex gap-3">
+                <div class="relative group flex-1">
+                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 pointer-events-none"></i>
+                    <input type="text" id="search-input" placeholder="Search series" aria-label="Search series"
+                           class="w-full h-10 pl-11 pr-4 bg-white/[0.03] rounded-lg text-white placeholder-surface-500 border border-white/10 focus:bg-white/[0.05] transition-colors text-sm">
                 </div>
-
-                <div class="flex-1"></div>
-
-                <!-- Action Buttons -->
                 <div class="flex gap-2">
                     <!-- Filter button hidden: advanced search functions not operational -->
                     <button id="advanced-search-btn" aria-label="Advanced filters"
-                            class="hidden h-9 px-3.5 bg-white/[0.03] backdrop-blur-xl text-surface-300 rounded-xl border border-white/[0.06] hover:border-primary-500/30 hover:text-white hover:bg-white/[0.05] transition-all text-sm font-medium flex items-center gap-1.5">
+                            class="btn-secondary hidden h-10 px-3 flex items-center gap-2 text-sm font-medium">
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                         <span class="hidden sm:inline">Filters</span>
                     </button>
                     <button id="export-btn" aria-label="Export data"
-                            class="h-9 px-3.5 bg-white/[0.03] backdrop-blur-xl text-surface-300 rounded-xl border border-white/[0.06] hover:border-sky-500/30 hover:text-white hover:bg-white/[0.05] transition-all text-sm font-medium flex items-center gap-1.5">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">Export</span>
+                            class="btn-secondary h-10 px-3 flex items-center gap-2 text-sm font-medium">
+                        <i data-lucide="download"></i>
+                        <span>Export</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Row 3: Sort Controls -->
-            <div class="flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-surface-500 text-xs font-medium uppercase tracking-wider">Sort</span>
+            <div class="flex flex-wrap gap-1 text-surface-400" role="group" aria-label="Filter series by completion status">
+                <button data-filter="all" class="filter-btn active" aria-pressed="true">All</button>
+                <button data-filter="complete" class="filter-btn" aria-pressed="false">Complete</button>
+                <button data-filter="incomplete" class="filter-btn" aria-pressed="false">Incomplete</button>
+                <button data-filter="critical" class="filter-btn" aria-pressed="false">Critical</button>
+                <button data-filter="unknown" class="filter-btn" aria-pressed="false">Unknown</button>
+                <button data-filter="review" class="filter-btn" aria-pressed="false" title="Numbering conflicts or possible duplicate Plex entries">Review</button>
+                <button data-filter="specials" class="filter-btn flex items-center gap-2" aria-pressed="false">
+                    <i data-lucide="star"></i>
+                    Missing Specials
+                </button>
+            </div>
+
+            <div class="flex gap-2 items-center">
+                <div class="flex items-center gap-2">
+                    <label for="sort-select" class="text-surface-400 text-sm">Sort</label>
                     <select id="sort-select" aria-label="Sort series"
-                            class="h-9 bg-white/[0.03] backdrop-blur-xl text-white text-sm px-3 pr-8 rounded-xl border border-white/[0.06] focus:border-primary-500/50 outline-none appearance-none cursor-pointer"
-                            style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236b7280%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;">
+                            class="h-9 bg-surface-800 text-sm px-2 rounded-lg border border-white/10 cursor-pointer">
                         <option value="name-asc">Name (A-Z)</option>
                         <option value="name-desc">Name (Z-A)</option>
                         <option value="completion-desc">Completion ↓</option>
@@ -184,19 +128,19 @@
                     </select>
                 </div>
 
-                <button id="advanced-sort-btn" aria-label="More sort options"
-                        class="h-9 px-3.5 bg-white/[0.03] backdrop-blur-xl text-surface-400 hover:text-white rounded-xl border border-white/[0.06] hover:border-white/10 transition-all text-sm font-medium flex items-center gap-1.5">
-                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
-                    <span>More Options</span>
+                <button id="advanced-sort-btn" aria-label="More sort options" title="More sort options"
+                        class="btn-secondary h-9 px-3 text-sm font-medium flex items-center gap-2">
+                    <i data-lucide="settings-2"></i>
+                    <span class="hidden sm:inline">Options</span>
                 </button>
             </div>
 
             <!-- Advanced Sort Panel (Hidden by default) -->
-            <div id="advanced-sort-panel" class="hidden">
-                <div class="p-4 bg-white/[0.02] backdrop-blur-xl rounded-xl border border-white/[0.06]">
+            <div id="advanced-sort-panel" class="hidden w-full">
+                <div class="p-4 bg-white/[0.02] rounded-xl border border-white/[0.06]">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div class="space-y-1.5">
-                            <label class="text-surface-500 text-[10px] font-medium uppercase tracking-wider">Group by</label>
+                            <label for="group-by-select" class="text-surface-400 text-xs font-medium">Group by</label>
                             <select id="group-by-select" aria-label="Group series by"
                                     class="w-full h-9 bg-surface-900/40 text-white text-sm px-3 rounded-xl border border-white/[0.06] focus:border-primary-500/50 outline-none">
                                 <option value="none">None</option>
@@ -209,7 +153,7 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-surface-500 text-[10px] font-medium uppercase tracking-wider">Then by</label>
+                            <label for="secondary-sort-select" class="text-surface-400 text-xs font-medium">Then by</label>
                             <select id="secondary-sort-select" aria-label="Secondary sort"
                                     class="w-full h-9 bg-surface-900/40 text-white text-sm px-3 rounded-xl border border-white/[0.06] focus:border-primary-500/50 outline-none">
                                 <option value="name-asc">Name (A-Z)</option>
@@ -224,8 +168,8 @@
                             <label class="flex items-center gap-3 text-surface-400 cursor-pointer hover:text-white transition-colors h-9">
                                 <div class="relative">
                                     <input type="checkbox" id="reverse-sort" class="sr-only peer">
-                                    <div class="w-9 h-5 bg-surface-700 rounded-full peer-checked:bg-primary-500 transition-colors"></div>
-                                    <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
+                                    <div class="w-9 h-5 bg-surface-700 rounded-full peer-checked:bg-primary-500 peer-focus-visible:outline transition-colors"></div>
+                                    <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white peer-checked:bg-on-accent rounded-full transition-transform peer-checked:translate-x-4"></div>
                                 </div>
                                 <span class="text-sm">Reverse order</span>
                             </label>
@@ -244,30 +188,23 @@
                 </div>
                 <span id="progress-text" class="text-surface-400 font-mono text-sm tabular-nums">0%</span>
             </div>
-            <div class="w-full bg-surface-800/80 rounded-full h-1.5 overflow-hidden">
-                <div id="progress-bar" class="progress-bar h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            <div class="w-full bg-surface-700 rounded-full h-1.5 overflow-hidden">
+                <div id="progress-bar" class="progress-bar h-1.5 rounded-full" style="width: 0%"></div>
             </div>
         </div>
 
         <!-- Series Grid -->
         <p id="specials-note" class="hidden mb-4 text-sm text-blue-300" role="status"></p>
-        <div id="series-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-5">
+        <div id="series-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
             <!-- Series cards will be inserted here -->
         </div>
 
         <!-- Empty State -->
-        <div id="empty-state" class="text-center py-24 sm:py-32 animate-fade-in">
-            <div class="relative inline-block mb-8">
-                <!-- Ambient glow -->
-                <div class="absolute inset-0 -m-12 empty-glow rounded-full animate-glow-pulse"></div>
-                <!-- Icon container -->
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm">
-                    <i data-lucide="film" class="w-10 h-10 sm:w-12 sm:h-12 text-surface-600"></i>
-                </div>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-bold text-white mb-2 tracking-tight">No Series Loaded</h3>
+        <div id="empty-state" class="hidden text-center py-24 sm:py-32 animate-fade-in">
+            <div class="scanner-mark w-16 h-16 mx-auto mb-5" aria-hidden="true"></div>
+            <h3 class="text-xl sm:text-2xl font-medium mb-2">No series loaded</h3>
             <p class="text-surface-500 mb-8 max-w-sm mx-auto text-sm leading-relaxed">
-                Connect to your Plex database to discover and analyze your TV series library
+                Scan your Plex library to check for missing episodes.
             </p>
             <button id="empty-scan" class="btn-primary px-6 py-3 rounded-xl inline-flex items-center gap-2.5 text-sm" aria-label="Scan Plex library">
                 <i data-lucide="database" class="w-4 h-4"></i>
