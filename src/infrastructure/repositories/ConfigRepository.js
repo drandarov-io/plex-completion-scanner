@@ -300,9 +300,10 @@ class ConfigRepository {
     const config = await this.getFullConfig();
     const sanitized = JSON.parse(JSON.stringify(config));
     
-    // Remove sensitive information
+    if (sanitized.plex) delete sanitized.plex.token;
     if (sanitized.apis) {
       Object.keys(sanitized.apis).forEach(api => {
+        delete sanitized.apis[api].pin;
         if (sanitized.apis[api].apiKey) {
           sanitized.apis[api].apiKey = '***REDACTED***';
         }

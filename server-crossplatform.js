@@ -70,12 +70,6 @@ async function exportErrorReport() {
 // Get monitoring service from DI Container (Clean Architecture)
 const monitoring = container.get('monitoringService');
 
-// Helper to mask API keys for safe display
-function maskApiKey(key, prefixLen = 8) {
-  if (!key) return '';
-  return key.slice(0, prefixLen) + '...' + key.slice(-4);
-}
-
 // Check if running in Plex API mode (vs SQLite mode)
 function isApiMode() {
     const plexConfig = config.config && config.config.plex;
@@ -404,100 +398,9 @@ async function getSeriesFromDatabase() {
   }
 }
 
-// Test API configuration
-async function testApiConfiguration() {
-  console.log('Testing API configuration...\n');
-  
-  console.log('\x1b[36m╔═══════════════════════════════════════════════════════════╗\x1b[0m');
-  console.log('\x1b[36m║             PLEXCOMPLETE API CONFIGURATION TEST           ║\x1b[0m');
-  console.log('\x1b[36m╚═══════════════════════════════════════════════════════════╝\x1b[0m\n');
-  
-  const results = {
-    tmdb: false,
-    thetvdb: false,
-    openai: false
-  };
-  
-  // Test TMDb
-  console.log('\x1b[33m[*] Testing TMDb API...\x1b[0m');
-  try {
-    const tmdbResult = await tvApiService.testTmdbApi();
-    if (tmdbResult.success) {
-      console.log('\x1b[32m    [OK] TMDb API Key: VALID\x1b[0m');
-      console.log(`\x1b[32m    [OK] Successfully fetched: ${tmdbResult.title}\x1b[0m`);
-      results.tmdb = true;
-    } else {
-      console.log('\x1b[31m    [FAIL] TMDb API Key: INVALID\x1b[0m');
-      console.log(`\x1b[31m    ! Error: ${tmdbResult.error}\x1b[0m`);
-    }
-  } catch (error) {
-    console.log('\x1b[31m    [FAIL] TMDb API Key: ERROR\x1b[0m');
-    console.log(`\x1b[31m    ! ${error.message}\x1b[0m`);
-  }
-  
-  console.log('');
-  
-  // Test TheTVDB
-  console.log('\x1b[33m[*] Testing TheTVDB API...\x1b[0m');
-  try {
-    const tvdbResult = await tvApiService.testThetvdbApi();
-    if (tvdbResult.success) {
-      console.log('\x1b[32m    [OK] TheTVDB API Key: VALID\x1b[0m');
-      console.log(`\x1b[32m    [OK] Successfully fetched: ${tvdbResult.title}\x1b[0m`);
-      results.thetvdb = true;
-    } else {
-      console.log('\x1b[31m    [FAIL] TheTVDB API Key: INVALID or API Error\x1b[0m');
-      console.log('\x1b[33m    ! Note: TheTVDB might have authentication issues\x1b[0m');
-    }
-  } catch (error) {
-    console.log('\x1b[31m    [FAIL] TheTVDB API Key: ERROR\x1b[0m');
-    console.log(`\x1b[33m    ! ${error.message}\x1b[0m`);
-  }
-  
-  console.log('');
-  
-  // Test OpenAI
-  console.log('\x1b[33m[*] Testing OpenAI API...\x1b[0m');
-  try {
-    const openaiResult = await tvApiService.testOpenAiApi();
-    if (openaiResult.success) {
-      console.log('\x1b[32m    [OK] OpenAI API Key: VALID\x1b[0m');
-      console.log('\x1b[32m    [OK] Model: gpt-3.5-turbo available\x1b[0m');
-      results.openai = true;
-    } else {
-      console.log('\x1b[31m    [FAIL] OpenAI API Key: INVALID\x1b[0m');
-      console.log(`\x1b[31m    ! Error: ${openaiResult.error}\x1b[0m`);
-    }
-  } catch (error) {
-    console.log('\x1b[31m    [FAIL] OpenAI API Key: ERROR\x1b[0m');
-    console.log(`\x1b[31m    ! ${error.message}\x1b[0m`);
-  }
-  
-  console.log('\n\x1b[36m╔═══════════════════════════════════════════════════════════╗\x1b[0m');
-  console.log('\x1b[36m║                      TEST SUMMARY                         ║\x1b[0m');
-  console.log('\x1b[36m╚═══════════════════════════════════════════════════════════╝\x1b[0m\n');
-  
-  console.log('\x1b[35mAPI Status:\x1b[0m');
-  console.log(`  TMDb:      ${results.tmdb ? '\x1b[32m[OK] ACTIVE\x1b[0m' : '\x1b[31m[FAIL] INACTIVE\x1b[0m'}`);
-  console.log(`  TheTVDB:   ${results.thetvdb ? '\x1b[32m[OK] ACTIVE\x1b[0m' : '\x1b[31m[FAIL] OFFLINE\x1b[0m'}`);
-  console.log(`  OpenAI:    ${results.openai ? '\x1b[32m[OK] ACTIVE\x1b[0m' : '\x1b[31m[FAIL] INACTIVE\x1b[0m'}`);
-  console.log(`  Fallback:  \x1b[32m[OK] ALWAYS AVAILABLE\x1b[0m`);
-  
-  const hasWorkingApi = results.tmdb || results.thetvdb;
-  if (hasWorkingApi) {
-    console.log('\n\x1b[32m[OK] SYSTEM STATUS: OPERATIONAL\x1b[0m');
-  } else {
-    console.log('\n\x1b[33m[Warning] No primary APIs available. Using fallback data only.\x1b[0m');
-  }
-  
-  console.log('\nAPI tests completed. Starting server...\n');
-  
-  return results;
-}
-
 // Cache management
 let analysisCache = new Map();
-const HA_DATA_DIR = isHomeAssistant() ? '/data' : __dirname;
+const HA_DATA_DIR = config.dataDir;
 const CACHE_FILE = path.join(HA_DATA_DIR, 'analysis-cache.json');
 
 async function loadCache() {
@@ -905,7 +808,7 @@ app.get('/api/find-plex-database', async (req, res) => {
 
 app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
   monitoring.logPerformance('analysis', 'start');
-  const { series, useVerified = false, useOpenAI = false, silent = false } = req.body;
+  const { series, useVerified = false, useOpenAI, silent = false } = req.body;
   
   // Start WebSocket task tracking (only if websocketService is available and not silent)
   let taskId = null;
@@ -1242,151 +1145,7 @@ app.post('/api/monitoring/reset', async (req, res) => {
   }
 });
 
-// API Settings endpoints
-app.get('/api/settings', async (req, res) => {
-  try {
-    // Ensure config is loaded
-    await config.init();
-    const apiConfigs = config.getApiConfigs();
-
-    // Show full keys ONLY to genuinely local (loopback) callers, and only when
-    // explicitly requested. We check the raw socket address rather than req.ip
-    // so a spoofed X-Forwarded-For header can never unlock the full keys over
-    // the network (HA ingress / LAN callers always get masked keys).
-    const rawRemote = req.socket?.remoteAddress || '';
-    const isLoopback = rawRemote === '127.0.0.1' || rawRemote === '::1' || rawRemote === '::ffff:127.0.0.1';
-    const showFull = req.query.full === 'true' && isLoopback;
-    
-    const settings = {
-      tmdb: {
-        name: 'The Movie Database (TMDb)',
-        configured: !!(apiConfigs.tmdb?.apiKey && apiConfigs.tmdb.apiKey.trim()),
-        key: showFull ? (apiConfigs.tmdb?.apiKey || '') : maskApiKey(apiConfigs.tmdb?.apiKey),
-        maskedKey: maskApiKey(apiConfigs.tmdb?.apiKey),
-        status: 'unknown',
-        testResult: null
-      },
-      thetvdb: {
-        name: 'TheTVDB',
-        configured: !!(apiConfigs.thetvdb?.apiKey && apiConfigs.thetvdb.apiKey.trim()),
-        pinConfigured: !!(apiConfigs.thetvdb?.pin && apiConfigs.thetvdb.pin.trim()),
-        key: showFull ? (apiConfigs.thetvdb?.apiKey || '') : maskApiKey(apiConfigs.thetvdb?.apiKey),
-        maskedKey: maskApiKey(apiConfigs.thetvdb?.apiKey),
-        status: 'unknown',
-        testResult: null
-      },
-      openai: {
-        name: 'OpenAI (GPT)',
-        configured: !!(apiConfigs.openai?.apiKey && apiConfigs.openai.apiKey.trim()),
-        key: showFull ? (apiConfigs.openai?.apiKey || '') : maskApiKey(apiConfigs.openai?.apiKey, 7),
-        maskedKey: maskApiKey(apiConfigs.openai?.apiKey, 7),
-        status: 'unknown',
-        testResult: null,
-        optional: true
-      },
-      omdb: {
-        name: 'OMDb (Optional)',
-        configured: !!(apiConfigs.omdb?.apiKey && apiConfigs.omdb.apiKey.trim()),
-        key: showFull ? (apiConfigs.omdb?.apiKey || '') : maskApiKey(apiConfigs.omdb?.apiKey),
-        maskedKey: maskApiKey(apiConfigs.omdb?.apiKey),
-        status: 'unknown',
-        testResult: null,
-        optional: true
-      }
-    };
-    
-    // Test each API to get current status
-    const tvApiService = require('./tv-api-service');
-    
-    // Test TMDb
-    const tmdbTest = await tvApiService.testTmdbApi();
-    settings.tmdb.status = tmdbTest.success ? 'active' : 'error';
-    settings.tmdb.testResult = tmdbTest;
-    
-    // Test TheTVDB
-    const tvdbTest = await tvApiService.testThetvdbApi();
-    settings.thetvdb.status = tvdbTest.success ? 'active' : 'error';
-    settings.thetvdb.testResult = tvdbTest;
-    
-    // Test OpenAI if configured
-    if (apiConfigs.openai?.apiKey) {
-      const openaiTest = await tvApiService.testOpenAiApi();
-      settings.openai.status = openaiTest.success ? 'active' : 'error';
-      settings.openai.testResult = openaiTest;
-    } else {
-      settings.openai.status = 'not_configured';
-    }
-    
-    // Set OMDb status (no test function exists yet)
-    if (!apiConfigs.omdb?.apiKey) {
-      settings.omdb.status = 'not_configured';
-    } else {
-      settings.omdb.status = 'configured';
-    }
-    
-    res.json({ success: true, settings });
-  } catch (error) {
-    console.error('Error getting settings:', error);
-    res.status(500).json({ error: 'Failed to get settings' });
-  }
-});
-
-app.post('/api/settings', validateApiKeys, async (req, res) => {
-  try {
-    const { tmdb, thetvdb, thetvdbPin, openai, omdb } = req.body;
-
-    // Ensure config is loaded
-    await config.init();
-
-    // Prepare API configurations to update
-    const apiConfigs = {};
-
-    if (tmdb && tmdb.trim()) {
-      apiConfigs.tmdb = { apiKey: tmdb.trim(), enabled: true };
-    }
-
-    if (thetvdb && thetvdb.trim()) {
-      apiConfigs.thetvdb = { apiKey: thetvdb.trim(), pin: (thetvdbPin || '').trim(), enabled: true };
-    } else if (thetvdbPin && thetvdbPin.trim()) {
-      // Allow updating just the PIN without changing the API key
-      const currentApis = config.getApiConfigs();
-      if (currentApis.thetvdb?.apiKey) {
-        apiConfigs.thetvdb = { ...currentApis.thetvdb, pin: thetvdbPin.trim() };
-      }
-    }
-    
-    if (openai && openai.trim()) {
-      apiConfigs.openai = { apiKey: openai.trim(), enabled: true };
-    }
-    
-    if (omdb && omdb.trim()) {
-      apiConfigs.omdb = { apiKey: omdb.trim(), enabled: true };
-    }
-    
-    // Update configuration
-    if (Object.keys(apiConfigs).length > 0) {
-      await config.updateApiConfigs(apiConfigs);
-      console.log('[OK] API configuration updated successfully');
-    }
-    
-    res.json({ success: true, message: 'Settings saved successfully' });
-  } catch (error) {
-    console.error('Error saving settings:', error);
-    res.status(500).json({ error: 'Failed to save settings' });
-  }
-});
-
-app.get('/api/test-apis', async (req, res) => {
-  try {
-    // Reload configuration before testing to get latest saved keys
-    await config.init();
-    const results = await testApiConfiguration();
-    res.json({ success: true, results });
-  } catch (error) {
-    console.error('Error testing APIs:', error);
-    res.status(500).json({ error: 'Failed to test APIs' });
-  }
-});
+app.use('/api', require('./services/settings')(container.get('plexApiService')));
 
 // Plex API mode endpoints
 app.get('/api/plex/libraries', async (req, res) => {
@@ -1399,54 +1158,6 @@ app.get('/api/plex/libraries', async (req, res) => {
         res.json({ success: true, libraries });
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-app.post('/api/plex/test', async (req, res) => {
-    try {
-        const { url, token } = req.body;
-        if (!url || !token) {
-            return res.status(400).json({ error: 'URL and token are required' });
-        }
-
-        // Validate the target URL to limit SSRF surface. This is a LAN tool, so
-        // private/LAN addresses are legitimate (Plex usually runs on the local
-        // network) — but we still require an http(s) scheme, reject the cloud
-        // metadata link-local range, never follow redirects, and cap the
-        // response size. The token is sent as a header, not in the URL, so it
-        // does not leak into proxy/access logs.
-        let target;
-        try {
-            target = new URL(url);
-        } catch {
-            return res.status(400).json({ success: false, error: 'Invalid URL' });
-        }
-        if (target.protocol !== 'http:' && target.protocol !== 'https:') {
-            return res.status(400).json({ success: false, error: 'Only http(s) URLs are allowed' });
-        }
-        if (/^169\.254\./.test(target.hostname) || target.hostname === 'metadata.google.internal') {
-            return res.status(400).json({ success: false, error: 'Target address is not allowed' });
-        }
-
-        const axios = require('axios');
-        const response = await axios.get(`${target.origin}${target.pathname.replace(/\/+$/, '')}/`, {
-            headers: { 'Accept': 'application/json', 'X-Plex-Token': token },
-            timeout: 10000,
-            maxRedirects: 0,
-            maxContentLength: 5 * 1024 * 1024,
-            maxBodyLength: 5 * 1024 * 1024
-        });
-        const server = response.data.MediaContainer;
-        res.json({
-            success: true,
-            serverName: server.friendlyName || server.machineIdentifier,
-            version: server.version
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            error: error.response?.status === 401 ? 'Invalid token' : error.message
-        });
     }
 });
 
@@ -1473,13 +1184,6 @@ async function startServer() {
     console.log(`- TheTVDB: ${apiConfigs.thetvdb?.apiKey ? '[OK] Configured' : '[Missing] Not configured'}`);
     console.log(`- OpenAI: ${apiConfigs.openai?.apiKey ? '[OK] Configured' : '[Missing] Not configured (Optional)'}`);
     console.log(`- OMDb: ${apiConfigs.omdb?.apiKey ? '[OK] Configured' : '[Missing] Not configured (Optional)'}`);
-    
-    // Test APIs
-    if (!isHomeAssistant()) {
-        await testApiConfiguration();
-    } else {
-        console.log('[HA] Skipping startup API tests (use Settings to test APIs)');
-    }
     
     // Load cache
     await loadCache();

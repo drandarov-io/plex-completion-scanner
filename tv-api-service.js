@@ -54,7 +54,7 @@ const monitor = {
     
     saveAPIStats: async function(api) {
         try {
-            const statsFile = path.join(__dirname, 'public', 'api-stats.json');
+            const statsFile = path.join(config.dataDir, 'api-stats.json');
             const today = new Date().toISOString().split('T')[0];
             
             let allStats = {};
@@ -106,72 +106,37 @@ const monitor = {
     }
 };
 
-// API configuration will be loaded from config service
-let apiConfig = {};
-let configLoaded = false;
-
-// Auto-initialize config when module loads
-(async () => {
-    try {
-        await initConfig();
-    } catch (error) {
-        console.error('Failed to auto-initialize config:', error.message);
-    }
-})();
-
-// Initialize configuration
-async function initConfig() {
-    if (configLoaded) return;
-    
-    try {
-        await config.init();
-        apiConfig = config.getApiConfigs();
-        configLoaded = true;
-        
-        // Log API key status (without revealing actual keys)
-        if (process.env.NODE_ENV !== 'test') {
-            console.log('API Keys Status:');
-            console.log(`- TMDb: ${apiConfig.tmdb?.apiKey ? '[OK] Configured' : '[Warning] Not configured'}`);
-            console.log(`- TheTVDB: ${apiConfig.thetvdb?.apiKey ? '[OK] Configured' : '[Warning] Not configured'}`);
-            console.log(`- OpenAI: ${apiConfig.openai?.apiKey ? '[OK] Configured' : '[Warning] Not configured'}`);
-            console.log(`- OMDb: ${apiConfig.omdb?.apiKey ? '[OK] Configured' : '[Warning] Not configured'}`);
-        }
-    } catch (error) {
-        console.error('[Error] Failed to load API configuration:', error.message);
-    }
-}
-
-// Helper functions to get API keys
 function getTmdbApiKey() {
-    return apiConfig.tmdb?.apiKey || '';
+    return config.get('apis.tmdb.apiKey').trim();
 }
 
 function getThetvdbApiKey() {
-    return apiConfig.thetvdb?.apiKey || '';
+    return config.get('apis.thetvdb.apiKey').trim();
 }
 
 function getThetvdbPin() {
-    return apiConfig.thetvdb?.pin || '';
+    return config.get('apis.thetvdb.pin');
 }
 
 function getOpenaiApiKey() {
-    return apiConfig.openai?.apiKey || '';
+    return config.get('apis.openai.apiKey').trim();
 }
 
 function getOmdbApiKey() {
-    return apiConfig.omdb?.apiKey || '';
+    return config.get('apis.omdb.apiKey').trim();
 }
 
-function isOpenaiEnabled() {
-    return apiConfig.openai?.enabled && apiConfig.openai?.apiKey;
+function isOpenaiEnabled(requested) {
+    return requested !== false && config.get('apis.openai.enabled') === true &&
+        process.env.USE_OPENAI !== 'false' && process.env.USE_OPENAI_FALLBACK !== 'false' &&
+        !!getOpenaiApiKey();
 }
 
 // Stats write debounce timer
 let statsWriteTimer = null;
 
 // Cache settings
-const HA_MODE = require('fs').existsSync('/data/options.json');
-const CACHE_DIR = path.join(HA_MODE ? '/data' : __dirname, 'api-cache');
+const CACHE_DIR = path.join(config.dataDir, 'api-cache');
 const CACHE_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // Token storage
@@ -261,7 +226,7 @@ async function authenticateTheTVDB() {
             return thetvdbToken;
         }
 
-        await initConfig();
+        await config.init();
 
         const apiKey = getThetvdbApiKey();
         if (!apiKey) {
@@ -308,7 +273,7 @@ async function authenticateTheTVDB() {
         }
     } catch (error) {
         const errorMsg = error.response?.data?.message || error.message;
-        console.error('TheTVDB authentication error:', errorMsg);
+        console.error('TheTVDB authentication error:', error.response?.status || error.code);
 
         if (error.response?.status === 401) {
             if (errorMsg.includes('pin')) {
@@ -519,7 +484,7 @@ async function searchTMDb(seriesName, year) {
 
     try {
         // Ensure config is loaded
-        await initConfig();
+        await config.init();
         
         const apiKey = getTmdbApiKey();
         if (!apiKey) {
@@ -618,9 +583,10 @@ async function searchTMDb(seriesName, year) {
 // Search IMDb using OMDb API (free tier with 1000 daily requests)
 async function searchIMDb(seriesName, year) {
     // Ensure config is loaded
-    await initConfig();
+    await config.init();
     
     const OMDB_API_KEY = getOmdbApiKey() || process.env.OMDB_API_KEY || '';
+    if (!OMDB_API_KEY) return null;
     const startTime = Date.now();
     
     try {
@@ -729,7 +695,8 @@ async function fillMissingPosters(metadata, seriesName, year) {
 }
 
 // Main function to get series metadata
-async function getSeriesMetadata(seriesName, year, specificApi = null) {
+async function getSeriesMetadata(seriesName, year, specificApi = null, useOpenAI) {
+    await config.init();
     console.log(`\n=== Searching for metadata: ${seriesName} (${year || 'unknown year'}) ===`);
     
     // If specific API requested, only try that one
@@ -806,7 +773,7 @@ async function getSeriesMetadata(seriesName, year, specificApi = null) {
     }
     
     // Try OpenAI as third fallback if enabled
-    if (isOpenaiEnabled() && process.env.USE_OPENAI_FALLBACK !== 'false') {
+    if (isOpenaiEnabled(useOpenAI)) {
         if ((apiResults.tmdb === 'not_found' || apiResults.tmdb === 'error') && 
             (apiResults.thetvdb === 'not_found' || apiResults.thetvdb === 'error')) {
             try {
@@ -856,7 +823,7 @@ Return only valid JSON with actual numbers and boolean:
                     }
                 }
             } catch (error) {
-                console.error(`OpenAI error for ${seriesName}: ${error.message}`);
+                console.error('OpenAI fallback failed:', error.status || error.name);
                 apiResults.openai = 'error';
             }
         }
@@ -893,7 +860,8 @@ Return only valid JSON with actual numbers and boolean:
 }
 
 // Function to verify metadata across multiple sources
-async function verifySeriesMetadata(seriesName, year) {
+async function verifySeriesMetadata(seriesName, year, useOpenAI) {
+    await config.init();
     console.log(`\n=== Verifying metadata across sources: ${seriesName} (${year || 'unknown year'}) ===`);
     
     const results = [];
@@ -930,14 +898,12 @@ async function verifySeriesMetadata(seriesName, year) {
         console.log('TheTVDB verification failed:', error.message);
     }
     
-    // Try OpenAI if we need more sources or user explicitly requested it
-    const useOpenAI = process.env.USE_OPENAI === 'true' || results.length < 2;
-    if (useOpenAI) {
+    if (isOpenaiEnabled(useOpenAI) && results.length < 2) {
         try {
             // Import OpenAI if available
             const OpenAI = require('openai');
             const openai = new OpenAI({
-                apiKey: getOpenaiApiKey() || process.env.OPENAI_API_KEY || ''
+                apiKey: getOpenaiApiKey()
             });
             
             const prompt = `TV series: ${seriesName}${year ? ` (${year})` : ''}
@@ -969,8 +935,7 @@ Return only valid JSON with actual numbers and boolean:
                 }
             }
         } catch (error) {
-            console.log('OpenAI verification failed:', error.message);
-            errorTracker.logAPIFailure('openai', error);
+            console.error('OpenAI verification failed:', error.status || error.name);
         }
     }
     
@@ -1033,11 +998,7 @@ function getMostCommon(arr) {
 // Test API connections
 async function testTmdbApi() {
     try {
-        // Force reload config to get latest saved keys
-        const config = require('./services/ConfigService');
         await config.init();
-        await initConfig();
-        
         const apiKey = getTmdbApiKey();
         if (!apiKey) {
             return {
@@ -1068,7 +1029,7 @@ async function testTmdbApi() {
 
 async function testThetvdbApi() {
     try {
-        await initConfig();
+        await config.init();
 
         const apiKey = getThetvdbApiKey();
         if (!apiKey) {
@@ -1122,13 +1083,13 @@ async function testThetvdbApi() {
 async function testOpenAiApi() {
     try {
         // Ensure config is loaded
-        await initConfig();
+        await config.init();
         
         const apiKey = getOpenaiApiKey();
-        if (!apiKey) {
+        if (!isOpenaiEnabled()) {
             return {
                 success: false,
-                error: 'OpenAI API key not configured'
+                error: 'OpenAI disabled or not configured'
             };
         }
         
@@ -1154,17 +1115,17 @@ async function testOpenAiApi() {
 
 // Main analysis function with fallback chain
 async function analyzeSeries(series, options = {}) {
-    const { useMultipleApis = false, useOpenAI = false } = options;
+    const { useMultipleApis = false, useOpenAI } = options;
     let metadata = null;
     
     try {
         // Try primary APIs first
-        metadata = await getSeriesMetadata(series.title, series.year);
+        metadata = await getSeriesMetadata(series.title, series.year, null, useOpenAI);
         
         // If multiple API verification requested
         if (useMultipleApis && metadata) {
             console.log(`Verifying ${series.title} with multiple APIs...`);
-            const verification = await verifySeriesMetadata(series.title, series.year);
+            const verification = await verifySeriesMetadata(series.title, series.year, useOpenAI);
             metadata.sourceIds = Object.assign({}, ...verification.sources.map(s => s.sourceIds), metadata.sourceIds);
             if (verification && verification.verified) {
                 metadata = {
@@ -1259,6 +1220,7 @@ function calculateMissingEpisodes(localSeasons, metadata) {
 
 // Export all functions
 module.exports = {
+    invalidateThetvdbToken,
     getSeriesMetadata,
     searchTheTVDB,
     searchTMDb,

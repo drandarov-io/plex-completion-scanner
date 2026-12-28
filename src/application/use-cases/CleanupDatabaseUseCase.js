@@ -5,8 +5,7 @@
 class CleanupDatabaseUseCase {
   constructor(cacheRepository) {
     this.cacheRepository = cacheRepository;
-    const haMode = require('fs').existsSync('/data/options.json');
-    this.dataDir = haMode ? '/data' : process.cwd();
+    this.dataDir = require('../../../services/ConfigService').dataDir;
   }
 
   /**

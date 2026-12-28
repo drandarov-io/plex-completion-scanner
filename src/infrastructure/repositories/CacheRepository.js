@@ -16,8 +16,7 @@ class CacheRepository extends IMetadataRepository {
   constructor(cacheFile = null) {
     super();
     if (!cacheFile) {
-      const { existsSync } = require('fs');
-      cacheFile = existsSync('/data/options.json') ? '/data/analysis-cache.json' : 'analysis-cache.json';
+      cacheFile = path.join(require('../../../services/ConfigService').dataDir, 'analysis-cache.json');
     }
     this.cacheFile = path.resolve(cacheFile);
     this.cache = new Map();

@@ -8,14 +8,13 @@ const path = require('path');
 const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-        console.warn('Validation errors:', errors.array());
+        console.warn('Validation failed for:', errors.array().map(err => err.path));
         return res.status(400).json({
             success: false,
             error: 'Invalid input data',
             details: errors.array().map(err => ({
                 field: err.path,
-                message: err.msg,
-                value: err.value
+                message: err.msg
             }))
         });
     }
@@ -77,6 +76,12 @@ const validateApiKeys = [
         .matches(/^sk-[A-Za-z0-9_-]+$/)
         .withMessage('OpenAI API key must start with sk-'),
 
+    body('openaiEnabled').optional().isBoolean({ strict: true }),
+    body('omdb').optional().isString().isLength({ min: 1, max: 100 }),
+    body('plex').optional().isObject(),
+    body('plex.url').optional().isString().isLength({ min: 1, max: 2048 }),
+    body('plex.token').optional().isString().isLength({ min: 1, max: 256 }),
+    body('database.customPath').optional().isString().isLength({ max: 500 }),
     handleValidationErrors
 ];
 
@@ -84,6 +89,7 @@ const validateApiKeys = [
  * Validate series analysis request
  */
 const validateSeriesAnalysis = [
+    body('useOpenAI').optional().isBoolean({ strict: true }),
     body('series')
         .exists()
         .withMessage('Series object is required')

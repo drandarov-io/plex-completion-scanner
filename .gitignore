@@ -22,6 +22,9 @@ api-cache/
 analysis-cache.json
 series-data-cache.json
 public/api-stats.json
+api-stats.json
+analysis-results.json
+data/
 
 # Logs
 *.log

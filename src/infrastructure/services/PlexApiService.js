@@ -36,7 +36,8 @@ class PlexApiService {
         'Accept': 'application/json',
         'X-Plex-Token': plexToken
       },
-      timeout: 30000
+      timeout: 30000,
+      maxRedirects: 0
     });
 
     return this._client;

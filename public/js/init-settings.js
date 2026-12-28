@@ -1,5 +1,4 @@
-// Initialize critical functions immediately for event delegation
-// This file MUST be loaded before app.js
+import { openConnections } from './connections.js';
 
 window.openSettings = function() {
     // Prevent duplicate modals (multiple handlers may call this)
@@ -44,7 +43,7 @@ window.openSettings = function() {
                                 </svg>
                             </div>
                             <div class="text-left">
-                                <div class="text-sm font-medium">API Keys</div>
+                                <div class="text-sm font-medium">Plex &amp; API Keys</div>
                                 <div class="text-xs text-surface-500">Configure TMDb & TheTVDB</div>
                             </div>
                             <svg class="w-4 h-4 text-surface-600 ml-auto group-hover:text-surface-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -211,7 +210,7 @@ window.openSettings = function() {
                 }
             }
         })
-        .catch(() => {});
+        .catch(error => console.warn('Unable to read integration mode:', error.message));
 
     // Cleanup function to remove modal and event listener
     const closeModal = () => {
@@ -220,6 +219,21 @@ window.openSettings = function() {
     };
 
     // Direct close button handler (reliable, no delegation needed)
+    const actions = {
+        'manage-api-keys-btn': openConnections,
+        'database-settings-btn': window.openDatabaseSettings,
+        'open-docs-btn': () => window.open('documentation.html', '_blank', 'noopener'),
+        'settings-scan-btn': window.handleScanLibrary,
+        'settings-analyze-all-btn': window.analyzeAllSeries,
+        'settings-cleanup-btn': window.showCleanupDatabaseModal,
+        'settings-clear-cache-btn': window.showClearCacheModal
+    };
+    for (const [id, action] of Object.entries(actions)) {
+        modal.querySelector(`#${id}`).addEventListener('click', () => {
+            closeModal();
+            action();
+        });
+    }
     const closeBtn = document.getElementById('settings-close-btn');
     if (closeBtn) {
         closeBtn.onclick = (e) => {
