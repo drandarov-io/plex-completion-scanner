@@ -1,4 +1,4 @@
-"""The Series Complete for Plex integration."""
+"""The Plex Completion Scanner integration."""
 from __future__ import annotations
 
 from homeassistant.const import Platform

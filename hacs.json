@@ -1,5 +1,5 @@
 {
-  "name": "Series Complete for Plex",
+  "name": "Plex Completion Scanner",
   "homeassistant": "2024.1.0",
   "render_readme": true
 }

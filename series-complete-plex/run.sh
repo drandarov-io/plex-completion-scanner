@@ -1,18 +1,15 @@
 #!/usr/bin/with-contenv bashio
 
-export NODE_ENV=production
-export PORT=3000
-export NODE_OPTIONS="--max-old-space-size=256"
-
-# Validate required configuration
-if ! bashio::config.has_value 'plex_url'; then
-    bashio::log.warning "Plex URL is not configured. Please set it in the addon configuration."
-fi
-if ! bashio::config.has_value 'plex_token'; then
-    bashio::log.warning "Plex Token is not configured. Please set it in the addon configuration."
-fi
-
 cd /app
+if [[ ! -f /data/options.json ]]; then
+    exec node server.js
+fi
+
+# The server reads Supervisor's options directly, even when discovery is unavailable.
+if [[ -z "${SUPERVISOR_TOKEN:-}" ]]; then
+    bashio::log.warning "Supervisor token unavailable; automatic discovery cannot run."
+    exec node server.js
+fi
 
 # Send discovery info to Home Assistant so the integration can auto-detect this app
 send_discovery() {
@@ -20,9 +17,9 @@ send_discovery() {
     local max_retries=10
     # Wait for the web server to be ready
     while [ $retries -lt $max_retries ]; do
-        if curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/test-connection 2>/dev/null | grep -q "200"; then
+        if curl -fsS -o /dev/null http://127.0.0.1:3000/api/health 2>/dev/null; then
             bashio::log.info "Web server is ready, sending discovery to Home Assistant..."
-            curl -s -X POST \
+            curl -fsS -o /dev/null -X POST \
                 -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
                 -H "Content-Type: application/json" \
                 -d "{\"service\":\"series_complete\",\"config\":{\"host\":\"$(hostname)\",\"port\":3000}}" \
@@ -40,5 +37,5 @@ send_discovery() {
 # Send discovery in background so it doesn't block startup
 send_discovery &
 
-bashio::log.info "Starting Series Complete for Plex v2.6.10..."
-exec node server-crossplatform.js
+bashio::log.info "Starting Plex Completion Scanner..."
+exec node server.js

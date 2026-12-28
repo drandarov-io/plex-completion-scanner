@@ -102,7 +102,7 @@ class SeriesCompleteSensor(
         )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, coordinator.config_entry.entry_id)},
-            "name": "Series Complete for Plex",
+            "name": "Plex Completion Scanner",
             "manufacturer": "Andreas Wendorf",
             "model": "Series Complete",
             "sw_version": "2.6.10",

@@ -23,10 +23,10 @@ _LOGGER = logging.getLogger(__name__)
 ADDON_PORT = 3000
 ADDON_SLUG = "series-complete-plex"
 # Third-party HA apps get a hash-based hostname: {sha1(repo_url)[:8]}-{slug}
-# Hash for https://github.com/akustikrausch/series-complete-for-plex = e81ba94f
-ADDON_HASH_PREFIX = "e81ba94f"
+ADDON_HASH_PREFIX = "07acb20b"
 FALLBACK_HOSTNAMES = [
     f"{ADDON_HASH_PREFIX}-{ADDON_SLUG}",
+    f"e81ba94f-{ADDON_SLUG}",
     f"local-{ADDON_SLUG}",
     ADDON_SLUG,
 ]
@@ -69,7 +69,7 @@ class SeriesCompleteConfigFlow(ConfigFlow, domain=DOMAIN):
         """Confirm Supervisor app discovery."""
         if user_input is not None:
             return self.async_create_entry(
-                title="Series Complete for Plex",
+                title="Plex Completion Scanner",
                 data={
                     CONF_HOST: self._discovered_host,
                     CONF_PORT: self._discovered_port,
@@ -80,7 +80,7 @@ class SeriesCompleteConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="hassio_confirm",
             description_placeholders={
-                "addon": "Series Complete for Plex",
+                "addon": "Plex Completion Scanner",
                 "host": self._discovered_host,
                 "port": str(self._discovered_port),
             },

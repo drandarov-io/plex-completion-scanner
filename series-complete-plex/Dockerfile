@@ -1,38 +1,32 @@
-ARG BUILD_FROM
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base:3.21
 
-# Stage 1: Install dependencies on native x86 (avoids QEMU npm crash)
-FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
-
+# Build browser assets natively even when targeting an emulated architecture.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY vite.config.mjs tailwind.config.js ./
+COPY web/ web/
+RUN npm run build
 
-ARG BUILD_VERSION
+# The add-on reads Plex over HTTP and needs no native SQLite binary.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS production
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --omit=optional --ignore-scripts
 
-# Clone and install deps natively (no QEMU emulation needed)
-RUN apk add --no-cache git \
-    && git clone --depth 1 --branch main \
-       https://github.com/akustikrausch/series-complete-for-plex.git . \
-    && rm -rf .git .github series-complete-plex/ \
-    && rm -f config.default.json \
-    && npm ci --omit=dev --ignore-scripts \
-    && npm cache clean --force
-
-# Stage 2: Target architecture runtime
 FROM ${BUILD_FROM}
-
-RUN apk add --no-cache nodejs wget
-
+RUN apk add --no-cache nodejs curl
 WORKDIR /app
-
-# Copy pre-built app from native stage
-COPY --from=deps /app /app
-
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV NODE_OPTIONS="--max-old-space-size=256"
-
-HEALTHCHECK --interval=60s --timeout=5s --start-period=45s --retries=3 \
-    CMD wget -q --spider http://localhost:3000/ || exit 1
-
-# Bypass S6 overlay - run Node.js directly as PID 1
-ENTRYPOINT []
-CMD ["node", "server-crossplatform.js"]
+COPY --from=production /app/node_modules node_modules/
+COPY --from=build /app/dist dist/
+COPY package.json config.default.json server.js rate-limiter.js tv-api-service.js ./
+COPY middleware/ middleware/
+COPY services/ services/
+COPY src/ src/
+COPY --chmod=755 series-complete-plex/run.sh /run.sh
+ENV NODE_ENV=production SCANNER_CONTAINER=true APP_DATA_DIR=/data PORT=3000
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD curl -fsS -o /dev/null http://127.0.0.1:3000/api/health || exit 1
+CMD ["/run.sh"]

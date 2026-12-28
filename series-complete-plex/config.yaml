@@ -1,9 +1,9 @@
-name: "Series Complete for Plex"
+name: "Plex Completion Scanner"
 description: "Analyze your Plex TV library for missing episodes"
 version: "2.6.10"
 slug: "series-complete-plex"
-url: "https://github.com/akustikrausch/series-complete-for-plex"
-image: "ghcr.io/akustikrausch/series-complete-plex-{arch}"
+url: "https://github.com/drandarov-io/plex-completion-scanner"
+image: "ghcr.io/drandarov-io/plex-completion-scanner-{arch}"
 stage: stable
 watchdog: "http://[HOST]:[PORT:3000]/"
 homeassistant: "2024.1.0"
@@ -17,7 +17,7 @@ boot: auto
 ingress: true
 ingress_port: 3000
 panel_icon: "mdi:television-classic"
-panel_title: "Series Complete"
+panel_title: "Plex Completion Scanner"
 options:
   plex_url: ""
   plex_token: ""
