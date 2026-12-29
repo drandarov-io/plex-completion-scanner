@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0
+
+- Show **Connect your Plex server** with a link to Settings on a first start, instead of failing requests for a library that cannot be read. Saving valid Plex settings loads the library without a page reload.
+- Tell apart a missing configuration, rejected credentials, an unreachable server and internal errors. Each one gets a message that says what to do next. The library endpoints answer with `409`, `401`, `502` or `500` and a `code`.
+- Add `GET /api/library/status`, which reports whether a library source is configured without contacting Plex.
+- Fix the monitoring dashboard: it counts requests, errors and OpenAI calls cumulatively, times operations, measures memory against the real heap limit and updates in place.
+
 ## 3.1.0
 
 - Build the image on the official Node.js 26 Alpine base and run the tests on Node.js 26.
