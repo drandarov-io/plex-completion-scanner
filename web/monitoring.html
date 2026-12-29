@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="dark">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,13 +15,13 @@
                 <h1 class="flex gap-3 items-center text-xl font-semibold"><span class="scanner-mark w-9 h-9 shrink-0" aria-hidden="true"></span>Plex Completion Scanner Monitoring</h1>
                 <div class="flex flex-wrap gap-2 text-sm">
                     <button id="refresh" class="btn-primary px-4 py-2">
-                        Aktualisieren
+                        Refresh
                     </button>
                     <button id="reset" class="bg-red-500/10 hover:bg-red-500/20 text-red-300 px-4 py-2 rounded-lg">
-                        Reset Metriken
+                        Reset Metrics
                     </button>
                     <a href="./" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">
-                        Zurück
+                        Back
                     </a>
                 </div>
             </div>
@@ -30,6 +30,8 @@
 
     <!-- Main Content -->
     <main class="p-6">
+        <p id="pageError" class="hidden mb-6 rounded-lg bg-red-500/10 text-red-300 px-4 py-3" role="alert"></p>
+
         <!-- Overview Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div class="glass-effect rounded-xl p-5">
@@ -37,15 +39,15 @@
                 <p class="text-3xl font-bold text-white" id="uptime">-</p>
             </div>
             <div class="glass-effect rounded-xl p-5">
-                <h3 class="text-gray-400 text-sm font-medium mb-2">Analysierte Serien</h3>
+                <h3 class="text-gray-400 text-sm font-medium mb-2">Analyses Run</h3>
                 <p class="text-3xl font-bold text-plex" id="totalAnalyzed">0</p>
             </div>
             <div class="glass-effect rounded-xl p-5">
                 <h3 class="text-gray-400 text-sm font-medium mb-2">Cache Hit Rate</h3>
-                <p class="text-3xl font-bold text-green-500" id="cacheHitRate">0%</p>
+                <p class="text-3xl font-bold text-green-500" id="cacheHitRate">-</p>
             </div>
             <div class="glass-effect rounded-xl p-5">
-                <h3 class="text-gray-400 text-sm font-medium mb-2">Fehlerrate</h3>
+                <h3 class="text-gray-400 text-sm font-medium mb-2">Request Error Rate</h3>
                 <p class="text-3xl font-bold text-red-500" id="errorRate">0%</p>
             </div>
         </div>
@@ -55,13 +57,13 @@
             <!-- Memory Usage Chart -->
             <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">Memory Usage (MB)</h2>
-                <canvas id="memoryChart"></canvas>
+                <div class="relative h-64"><canvas id="memoryChart"></canvas></div>
             </div>
 
             <!-- API Performance Chart -->
             <div class="glass-effect rounded-xl p-5">
                 <h2 class="text-xl font-semibold mb-4">API Performance</h2>
-                <canvas id="apiChart"></canvas>
+                <div class="relative h-64"><canvas id="apiChart"></canvas></div>
             </div>
         </div>
 
@@ -69,17 +71,17 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- API Statistics -->
             <div class="glass-effect rounded-xl p-5">
-                <h2 class="text-xl font-semibold mb-4">API Statistiken</h2>
+                <h2 class="text-xl font-semibold mb-4">API Statistics</h2>
                 <div id="apiStats" class="space-y-3">
-                    <p class="text-gray-400">Lade Daten...</p>
+                    <p class="text-gray-400">Loading data...</p>
                 </div>
             </div>
 
             <!-- Error Summary -->
             <div class="glass-effect rounded-xl p-5">
-                <h2 class="text-xl font-semibold mb-4">Fehler-Übersicht</h2>
+                <h2 class="text-xl font-semibold mb-4">Error Summary</h2>
                 <div id="errorStats" class="space-y-3">
-                    <p class="text-gray-400">Lade Daten...</p>
+                    <p class="text-gray-400">Loading data...</p>
                 </div>
             </div>
         </div>
@@ -87,7 +89,11 @@
         <!-- System Info -->
         <div class="mt-6 glass-effect rounded-xl p-5">
             <h2 class="text-xl font-semibold mb-4">System Information</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="systemInfo">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4" id="systemInfo">
+                <div>
+                    <span class="text-gray-400">Health:</span>
+                    <span class="font-semibold" id="health">-</span>
+                </div>
                 <div>
                     <span class="text-gray-400">Peak Memory:</span>
                     <span class="font-semibold" id="peakMemory">-</span>

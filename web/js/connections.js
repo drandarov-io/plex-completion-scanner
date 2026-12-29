@@ -55,6 +55,7 @@ export async function openConnections() {
         form.elements.openaiEnabled.checked = settings.openai.enabled;
         status.textContent = '';
         save.disabled = test.disabled = false;
+        if (!plex.configured) form.elements.url?.focus();
 
         form.onsubmit = async event => {
             event.preventDefault();
@@ -80,6 +81,7 @@ export async function openConnections() {
                 }
                 dialog.close();
                 window.showNotification('success', 'Settings saved');
+                if (payload.plex) document.dispatchEvent(new Event('plex-config-saved'));
             } catch {
                 status.textContent = 'Could not save settings.';
             } finally {

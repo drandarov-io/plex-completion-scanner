@@ -20,7 +20,6 @@ class AdvancedSearch {
     init() {
         this.createSearchUI();
         this.attachEventListeners();
-        this.loadSeriesData();
     }
 
     createSearchUI() {
@@ -186,34 +185,26 @@ class AdvancedSearch {
         });
     }
 
-    async loadSeriesData() {
-        try {
-            const response = await fetch('/api/get-series', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({})
-            });
-            const data = await response.json();
-            // /api/get-series returns a bare array, not { series: [...] }.
-            this.allSeries = Array.isArray(data) ? data : (data.series || []);
+    // Reuses the library already loaded by the app instead of requesting it again.
+    loadSeriesData() {
+        this.allSeries = window.state?.series ?? [];
+        this.genres.clear();
+        this.networks.clear();
 
-            // Extract unique genres (tags_genre) and networks (studio)
-            this.allSeries.forEach(series => {
-                if (series.tags_genre) {
-                    String(series.tags_genre).split(',').forEach(g => {
-                        const trimmed = g.trim();
-                        if (trimmed) this.genres.add(trimmed);
-                    });
-                }
-                if (series.studio) {
-                    this.networks.add(series.studio);
-                }
-            });
+        // Extract unique genres (tags_genre) and networks (studio)
+        this.allSeries.forEach(series => {
+            if (series.tags_genre) {
+                String(series.tags_genre).split(',').forEach(g => {
+                    const trimmed = g.trim();
+                    if (trimmed) this.genres.add(trimmed);
+                });
+            }
+            if (series.studio) {
+                this.networks.add(series.studio);
+            }
+        });
 
-            this.populateFilters();
-        } catch (error) {
-            console.error('Failed to load series data:', error);
-        }
+        this.populateFilters();
     }
 
     escapeHtml(text) {
@@ -375,6 +366,7 @@ class AdvancedSearch {
     open() {
         const panel = document.getElementById('advanced-search-panel');
         if (panel) {
+            this.loadSeriesData();
             panel.classList.remove('hidden');
             document.getElementById('search-query')?.focus();
         }

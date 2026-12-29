@@ -13,6 +13,7 @@
         searchTerm: '',
         isLoading: false,
         isAnalyzing: false,
+        setupRequired: false,
         analysisCache: {},
         stats: {
             total: 0,
@@ -77,14 +78,18 @@
         
         // Attach all event listeners properly
         attachEventListeners();
+
+        // A new Plex server needs its own scan, so load it as soon as the settings are saved.
+        document.addEventListener('plex-config-saved', () => window.loadDatabase());
         
         window.loadFromCache(); // Load cached series on page load
-        updateUI();
 
-        // If no cached series found, auto-load from database
+        // If no cached series found, auto-load from database; its result decides what the empty state says
         if (state.series.length === 0) {
             console.log('[Init] No cache found, auto-loading from database...');
             window.loadDatabase();
+        } else {
+            updateUI();
         }
 
         // Debounced resize handler
@@ -461,7 +466,7 @@
             if (scanBtn) {
                 scanBtn.classList.add('btn-secondary');
                 scanBtn.classList.remove('bg-red-600', 'text-white', 'hover:bg-red-700');
-                scanBtn.disabled = false;
+                scanBtn.disabled = state.setupRequired;
             }
         }
     };
@@ -491,6 +496,17 @@
         }
         
         state.isLoading = true;
+
+        // Skip the request entirely while no Plex source is configured.
+        const status = await checkLibraryStatus();
+        if (!status.ready) {
+            state.isLoading = false;
+            showLibraryProblem(status.code, status.error);
+            return;
+        }
+        state.setupRequired = false;
+        setScanAvailable(true);
+
         window.scanStartTime = Date.now(); // Track scan start time
         showLoadingOverlay(true);
         
@@ -524,7 +540,8 @@
             updateProgressBar(50);
             
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                const body = await response.json().catch(() => ({}));
+                throw Object.assign(new Error(body.error || `The scanner returned HTTP ${response.status}.`), { code: body.code });
             }
             
             if (progressContainer) {
@@ -544,6 +561,7 @@
                 console.log('=== SETTING STATE ===');
                 state.series = data.series;
                 console.log('state.series.length:', state.series.length);
+                setEmptyState('ready');
                 
                 // Save to cache after successful scan
                 window.saveToCache();
@@ -602,8 +620,7 @@
                 console.log('Database load aborted by user');
                 // Notification already shown in stopLibraryScan
             } else {
-                console.error('Error loading database:', error);
-                showNotification('error', 'Failed to load database: ' + error.message);
+                showLibraryProblem(error.code || 'internal_error', error.message);
             }
             if (progressContainer) {
                 progressContainer.classList.add('hidden');
@@ -615,6 +632,57 @@
             updateUI();
         }
     };
+
+    // Ask the server whether a Plex source is configured before requesting the library.
+    async function checkLibraryStatus() {
+        try {
+            const response = await fetch('/api/library/status', { noRetry: true });
+            if (response.ok) return await response.json();
+        } catch {
+            // The load request that follows reports an unreachable scanner itself.
+        }
+        return { ready: true };
+    }
+
+    const EMPTY_STATES = {
+        ready: {
+            title: 'No series loaded',
+            text: 'Scan your Plex library to check for missing episodes.',
+            actions: ['scan']
+        },
+        not_configured: { title: 'Connect your Plex server', actions: ['settings'] },
+        invalid_credentials: { title: 'Plex rejected your credentials', actions: ['settings', 'retry'] },
+        unreachable: { title: 'Can\u2019t reach your Plex server', actions: ['settings', 'retry'] },
+        internal_error: { title: 'Something went wrong', actions: ['retry'] }
+    };
+
+    function setEmptyState(code, message) {
+        const view = EMPTY_STATES[code] || EMPTY_STATES.internal_error;
+        document.getElementById('empty-title').textContent = view.title;
+        document.getElementById('empty-text').textContent = message || view.text;
+        for (const action of ['scan', 'settings', 'retry']) {
+            document.getElementById(`empty-${action}`).hidden = !view.actions.includes(action);
+        }
+        document.getElementById('empty-hint').hidden = !view.actions.includes('scan');
+    }
+
+    function setScanAvailable(available) {
+        const scanBtn = document.getElementById('scan-library-btn');
+        scanBtn.disabled = !available;
+        scanBtn.title = available ? 'Scan your Plex library for TV series' : 'Connect your Plex server in Settings first';
+    }
+
+    // Replaces the empty state with the problem, or toasts it when a cached library is on screen.
+    function showLibraryProblem(code, message) {
+        state.setupRequired = code === 'not_configured';
+        setScanAvailable(!state.setupRequired);
+        if (state.series.length > 0) {
+            showNotification('error', message);
+        } else {
+            setEmptyState(code, message);
+        }
+        updateUI();
+    }
 
     // Calculate statistics
     function calculateStats() {

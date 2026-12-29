@@ -16,6 +16,8 @@ Open **Settings > Plex & API Keys**. In Home Assistant, enter managed values in 
 
 Saved keys stay hidden. Leave a field blank to keep its value. If you change the Plex URL, enter the Plex token again.
 
+On a first start without Plex settings, the library shows **Connect your Plex server** with an **Open Settings** button. Saving valid Plex settings loads the library right away, with no page reload.
+
 OpenAI is optional and off by default. Enabling it can send show metadata to OpenAI and incur charges.
 
 For local SQLite access without a Plex URL, see [installation and configuration](INSTALL.md#local-sqlite).
@@ -81,6 +83,7 @@ Use Command instead of Ctrl on macOS.
 ## Troubleshooting
 
 - **No series after scanning:** Check the Plex URL and token from the machine running the scanner. For a local database, check the path in **Settings > Database**.
+- **Library message instead of series:** The screen names the cause. **Connect your Plex server** means no URL or token is saved. **Plex rejected your credentials** means the token is wrong or expired. **Can't reach your Plex server** means the address did not answer, timed out, or failed a certificate check. **Something went wrong** is an internal error, so check the scanner log. **Try again** repeats the load. If a library is already on screen, the same message appears briefly and the library stays.
 - **Episode list unavailable:** Test the saved provider keys and check the release year. If the provider has no dated episodes for that show, the scanner cannot confirm completion.
 - **Provider rate limit:** Allow the automatic retry to finish, or stop the batch and resume later.
 - **Results look out of date:** Scan the library for additions or removals. To check a corrected episode number, open the affected show and select **Refresh from Plex**.

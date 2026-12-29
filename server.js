@@ -22,6 +22,7 @@ try {
     console.log('[Server] SecureDatabaseService not available (Plex API mode)');
 }
 const config = require('./src/config/ConfigService');
+const { HTTP_STATUS, libraryStatus, classifyLibraryError } = require('./src/infrastructure/services/LibraryStatus');
 
 // Import validation middleware
 const {
@@ -49,19 +50,26 @@ function escapeHtml(unsafe) {
 // Simple error tracking (bounded to prevent memory leak)
 const MAX_ERROR_LOG = 100;
 const errorLog = [];
+const errorCounts = new Map();
+let errorTotal = 0;
 function trackError(type, message) {
   if (errorLog.length >= MAX_ERROR_LOG) errorLog.shift();
   errorLog.push({ type, message, timestamp: new Date() });
+  errorTotal++;
+  errorCounts.set(type, (errorCounts.get(type) || 0) + 1);
   console.error(`[ERROR] ${type}: ${message}`);
 }
 function getErrorStats() {
   return {
-    total: errorLog.length,
+    total: errorTotal,
+    byType: Object.fromEntries(errorCounts),
     recent: errorLog.slice(-10)
   };
 }
 function clearErrors() {
   errorLog.length = 0;
+  errorCounts.clear();
+  errorTotal = 0;
 }
 async function exportErrorReport() {
   return JSON.stringify(errorLog, null, 2);
@@ -80,6 +88,26 @@ function isApiMode() {
 // Check if running in Home Assistant mode
 function isHomeAssistant() {
     return require('fs').existsSync('/data/options.json');
+}
+
+function currentLibraryStatus() {
+    return libraryStatus({ plex: config.config?.plex, managed: isHomeAssistant(), sqliteAvailable: !!secureDb });
+}
+
+// Answers a library request that cannot be served because no source is configured.
+function libraryReady(res) {
+    const status = currentLibraryStatus();
+    if (!status.ready) {
+        res.status(HTTP_STATUS[status.code]).json({ success: false, code: status.code, error: status.error });
+    }
+    return status.ready;
+}
+
+function sendLibraryError(res, error, type) {
+    const problem = classifyLibraryError(error, { managed: isHomeAssistant() });
+    if (problem.code !== 'not_configured') trackError(type, error.message);
+    if (problem.code === 'internal_error') console.error('Library request failed:', error);
+    res.status(problem.status).json({ success: false, code: problem.code, error: problem.message });
 }
 
 const app = express();
@@ -106,6 +134,16 @@ app.use(helmet({
     },
     crossOriginEmbedderPolicy: false
 }));
+
+// Record API requests for the monitoring dashboard. Its own polling and the container health check are left out.
+app.use('/api', (req, res, next) => {
+  if (!/^\/(monitoring|health)\b/.test(req.path)) {
+    const startedAt = Date.now();
+    const path = req.originalUrl.split('?')[0];
+    res.on('finish', () => monitoring.trackRequest(req.method, path, res.statusCode, Date.now() - startedAt));
+  }
+  next();
+});
 
 // Rate limiting - generous limits for personal use
 const apiLimiter = rateLimit({
@@ -235,10 +273,10 @@ function getPlexDbPath() {
     }
   }
   
-  throw new Error(
+  throw Object.assign(new Error(
     'Plex database not found. Please ensure Plex Media Server is installed or set PLEX_DB_PATH in .env file.\n' +
     'Searched paths:\n' + possiblePaths.join('\n')
-  );
+  ), { code: 'PLEX_NOT_CONFIGURED' });
 }
 
 // Use the lowest Plex ID as the stable representative across library scans.
@@ -314,10 +352,11 @@ function consolidateSeriesByTitle(series) {
 
 // Load series from database using secure service
 async function getSeriesFromDatabase() {
-  monitoring.logPerformance('database_read', 'start');
-  const dbPath = getPlexDbPath();
+  const timer = monitoring.startTimer('database_read');
   
   try {
+    const dbPath = getPlexDbPath();
+
     // Use secure database service instead of unsafe queries
     const result = await secureDb.loadPlexSeries(dbPath);
     
@@ -334,13 +373,13 @@ async function getSeriesFromDatabase() {
       folders: []
     }));
 
-    monitoring.logPerformance('database_read', 'end');
+    timer.end();
 
     console.log(`Loaded and consolidated ${cleanedSeries.length} unique series`);
     return cleanedSeries;
     
   } catch (error) {
-    monitoring.logPerformance('database_read', 'error');
+    timer.fail(error);
     console.error('Error loading series from database:', error.message);
     throw error;
   }
@@ -440,28 +479,35 @@ app.get('/api/test-connection', async (req, res) => {
             });
         }
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
+        sendLibraryError(res, error, 'api_load');
     }
 });
+
+app.get('/api/library/status', (req, res) => {
+    res.json(currentLibraryStatus());
+});
+
+// Reads every TV library from the Plex HTTP API as one deduplicated list.
+async function getSeriesFromPlexApi() {
+    const plexApiService = container.get('plexApiService');
+    let allSeries = [];
+    for (const lib of await plexApiService.getLibraries()) {
+        allSeries = allSeries.concat(await plexApiService.getAllSeries(lib.id));
+    }
+    const consolidated = consolidateSeriesByTitle(allSeries);
+    mergeAnalysisCache(consolidated);
+    return consolidated;
+}
 
 app.post('/api/load-database', validateDatabasePath('dbPath'), async (req, res) => {
   // Set timeout for large database operations
   res.setTimeout(120000); // 120 seconds timeout for large databases
 
+  if (!libraryReady(res)) return;
+
   if (isApiMode()) {
     try {
-        const plexApiService = container.get('plexApiService');
-        const libraries = await plexApiService.getLibraries();
-        let allSeries = [];
-        for (const lib of libraries) {
-            const series = await plexApiService.getAllSeries(lib.id);
-            allSeries = allSeries.concat(series);
-        }
-        const consolidated = consolidateSeriesByTitle(allSeries);
-        mergeAnalysisCache(consolidated);
+        const consolidated = await getSeriesFromPlexApi();
         return res.json({
             success: true,
             series: consolidated,
@@ -469,11 +515,7 @@ app.post('/api/load-database', validateDatabasePath('dbPath'), async (req, res) 
             mode: 'api'
         });
     } catch (error) {
-        trackError('api_load', error.message);
-        return res.status(500).json({
-            success: false,
-            error: error.message
-        });
+        return sendLibraryError(res, error, 'api_load');
     }
   }
 
@@ -493,38 +535,8 @@ app.post('/api/load-database', validateDatabasePath('dbPath'), async (req, res) 
         dbPath = getPlexDbPath();
         console.log(`Using auto-detected database path: ${dbPath}`);
       } catch (error) {
-        // If auto-detection fails, return helpful error
         console.error('Database auto-detection failed:', error.message);
-        
-        // Try to find database and return helpful message
-        const platform = os.platform();
-        const username = os.userInfo().username;
-        let helpfulPath = '';
-        
-        if (platform === 'win32') {
-          helpfulPath = `C:\\Users\\${username}\\AppData\\Local\\Plex Media Server\\Plug-in Support\\Databases\\com.plexapp.plugins.library.db`;
-        } else if (platform === 'darwin') {
-          helpfulPath = `/Users/${username}/Library/Application Support/Plex Media Server/Plug-in Support/Databases/com.plexapp.plugins.library.db`;
-        } else {
-          helpfulPath = '/var/lib/plexmediaserver/Library/Application Support/Plex Media Server/Plug-in Support/Databases/com.plexapp.plugins.library.db';
-        }
-        
-        return res.status(404).json({
-          error: 'Plex database not found. Please check if Plex Media Server is installed.',
-          solution: {
-            title: 'Database Configuration Required',
-            steps: [
-              `1. Check if Plex Media Server is running`,
-              `2. Edit config.json and add:`,
-              `   "database": { "customPath": "${helpfulPath}" }`,
-              `3. Or set environment variable PLEX_DB_PATH`,
-              `4. Restart the application`
-            ],
-            expectedPath: helpfulPath,
-            platform: platform,
-            username: username
-          }
-        });
+        return sendLibraryError(res, error, 'database_load');
       }
     }
     
@@ -577,54 +589,22 @@ app.post('/api/load-database', validateDatabasePath('dbPath'), async (req, res) 
     });
     
   } catch (error) {
-    console.error('Database load error:', error);
-    trackError('database_load', error.message);
-    
-    res.status(500).json({ 
-      success: false, 
-      error: error.message.includes('not found') ? 
-        'Plex database not found. Please check if Plex Media Server is installed.' :
-        'Failed to load database'
-    });
+    sendLibraryError(res, error, 'database_load');
   }
 });
 
 app.post('/api/get-series', async (req, res) => {
+    if (!libraryReady(res)) return;
     try {
         if (isApiMode()) {
-            const plexApiService = container.get('plexApiService');
-            const libraries = await plexApiService.getLibraries();
-            let allSeries = [];
-            for (const lib of libraries) {
-                const series = await plexApiService.getAllSeries(lib.id);
-                allSeries = allSeries.concat(series);
-            }
-            const consolidated = consolidateSeriesByTitle(allSeries);
-            mergeAnalysisCache(consolidated);
-            res.json(consolidated);
+            res.json(await getSeriesFromPlexApi());
         } else {
             const series = await getSeriesFromDatabase();
             mergeAnalysisCache(series);
             res.json(series);
         }
     } catch (error) {
-        trackError('database_read', error.message);
-        if (error.message.includes('Plex database not found')) {
-            res.status(500).json({
-                error: error.message,
-                solution: {
-                    title: "Plex Database nicht gefunden",
-                    steps: [
-                        "1. Stelle sicher, dass Plex Media Server läuft",
-                        "2. Überprüfe den Pfad in config.json unter 'database.customPath'",
-                        "3. Standardpfade: Windows: C:\\Users\\[user]\\AppData\\Local\\Plex Media Server\\...",
-                        "4. Oder setze PLEX_DB_PATH Umgebungsvariable"
-                    ]
-                }
-            });
-        } else {
-            res.status(500).json({ error: error.message });
-        }
+        sendLibraryError(res, error, 'database_read');
     }
 });
 
@@ -641,7 +621,7 @@ app.get('/api/find-plex-database', async (req, res) => {
             message: 'Running in Plex API mode'
         });
     } catch (error) {
-        return res.status(500).json({ success: false, error: error.message });
+        return sendLibraryError(res, error, 'api_load');
     }
   }
 
@@ -725,7 +705,7 @@ app.get('/api/find-plex-database', async (req, res) => {
 });
 
 app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
-  monitoring.logPerformance('analysis', 'start');
+  const timer = monitoring.startTimer('analysis');
   const { series, useVerified = false, useOpenAI, silent = false } = req.body;
   
   // Start WebSocket task tracking (only if websocketService is available and not silent)
@@ -854,7 +834,7 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
       confidence: metadata.confidence || 'low'
     };
     
-    monitoring.logPerformance('analysis', 'end');
+    timer.end();
     
     // Complete WebSocket task if available (only if not silent)
     if (taskId && !silent) {
@@ -872,7 +852,7 @@ app.post('/api/analyze-series', validateSeriesAnalysis, async (req, res) => {
     
     res.json(result);
   } catch (error) {
-    monitoring.logPerformance('analysis', 'error');
+    timer.fail(error);
     trackError('api_analysis', `${series.title}: ${error.message}`);
     console.error('Analysis failed:', error.code || error.name);
     
@@ -1040,8 +1020,20 @@ app.get('/api/monitoring/report', (req, res) => {
 
 app.get('/api/monitoring/dashboard', (req, res) => {
   try {
-    const data = monitoring.getDashboardData();
-    res.json(data);
+    const { apiCalls, cacheHits, cacheMisses } = tvApiService.monitor.getStats();
+    const apis = Object.fromEntries(Object.entries(apiCalls).map(([name, stats]) => [name, {
+      calls: stats.total,
+      avgTime: Math.round(stats.totalTime / stats.total),
+      errorRate: Math.round(stats.failed / stats.total * 1000) / 10
+    }]));
+    const lookups = cacheHits + cacheMisses;
+
+    res.json({
+      ...monitoring.getDashboardData(),
+      apis,
+      cache: { hits: cacheHits, misses: cacheMisses, hitRate: lookups ? Math.round(cacheHits / lookups * 100) : null },
+      errors: getErrorStats()
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1050,6 +1042,8 @@ app.get('/api/monitoring/dashboard', (req, res) => {
 app.post('/api/monitoring/reset', async (req, res) => {
   try {
     await monitoring.reset();
+    tvApiService.monitor.reset();
+    clearErrors();
     res.json({ success: true, message: 'Monitoring data reset' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1068,7 +1062,7 @@ app.get('/api/plex/libraries', async (req, res) => {
         const libraries = await plexApiService.getLibraries();
         res.json({ success: true, libraries });
     } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
+        sendLibraryError(res, error, 'api_load');
     }
 });
 

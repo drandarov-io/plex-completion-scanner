@@ -1,108 +1,90 @@
 import Chart from 'chart.js/auto';
 import { accentInk } from './accent.js';
 import './base-path.js';
-document.getElementById('refresh').onclick = refreshData;
-document.getElementById('reset').onclick = resetMetrics;
+
+const MB = 1024 * 1024;
+const grid = { color: 'rgba(255, 255, 255, 0.1)' };
 let memoryChart = null;
 let apiChart = null;
 
-async function fetchMonitoringData() {
-    try {
-        const [reportResponse, dashboardResponse, errorResponse] = await Promise.all([
-            fetch('/api/monitoring/report'),
-            fetch('/api/monitoring/dashboard'),
-            fetch('/api/error-stats')
-        ]);
+document.getElementById('refresh').onclick = refreshData;
+document.getElementById('reset').onclick = resetMetrics;
 
-        const report = await reportResponse.json();
-        const dashboard = await dashboardResponse.json();
-        const errors = await errorResponse.json();
+const setText = (id, value) => { document.getElementById(id).textContent = value; };
 
-        return { report: report.report, dashboard: dashboard.data, errors: errors.stats };
-    } catch (error) {
-        console.error('Failed to fetch monitoring data:', error);
-        return null;
-    }
+// Elements are built with textContent so values from the server are never parsed as HTML
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
 }
 
-function updateOverview(data) {
-    document.getElementById('uptime').textContent = data.report.uptime;
-    document.getElementById('totalAnalyzed').textContent = data.report.performance.totalAnalyzed;
-    document.getElementById('cacheHitRate').textContent = data.report.performance.cacheHitRate;
-    document.getElementById('errorRate').textContent = data.report.errors.errorRate;
+function listRow(className, ...cells) {
+    const row = element('div', `flex justify-between items-center gap-4 ${className}`);
+    row.append(...cells);
+    return row;
 }
 
-function updateMemoryChart(data) {
-    const ctx = document.getElementById('memoryChart').getContext('2d');
+function showError(message) {
+    const banner = document.getElementById('pageError');
+    banner.textContent = message ?? '';
+    banner.classList.toggle('hidden', !message);
+}
 
-    if (memoryChart) {
-        memoryChart.destroy();
-    }
+// Charts are updated in place, which keeps them from flashing on every refresh
+function renderChart(chart, canvasId, config) {
+    if (!chart) return new Chart(document.getElementById(canvasId), config);
+    chart.data = config.data;
+    chart.update('none');
+    return chart;
+}
 
-    const metrics = data.dashboard.recentMetrics || [];
-    const labels = metrics.map((_, i) => i === metrics.length - 1 ? 'Now' : `-${metrics.length - i - 1}m`);
-    const memoryData = metrics.map(m => m.memory);
+function updateOverview({ uptime, metrics, cache, health }) {
+    setText('uptime', uptime);
+    setText('totalAnalyzed', metrics.analysis?.count ?? 0);
+    setText('cacheHitRate', cache.hitRate === null ? '-' : `${cache.hitRate}%`);
+    setText('errorRate', health.indicators.errorRate);
+}
 
-    memoryChart = new Chart(ctx, {
+function updateMemoryChart({ history }) {
+    memoryChart = renderChart(memoryChart, 'memoryChart', {
         type: 'line',
         data: {
-            labels: labels,
+            labels: history.map(sample => new Date(sample.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })),
             datasets: [{
                 label: 'Memory (MB)',
-                data: memoryData,
+                data: history.map(sample => Math.round(sample.rss / MB)),
                 borderColor: accentInk,
                 backgroundColor: `${accentInk}1a`,
+                fill: true,
                 tension: 0.3
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: false
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    }
-                },
-                x: {
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    }
-                }
-            }
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, grid }, x: { grid } }
         }
     });
 }
 
-function updateAPIChart(data) {
-    const ctx = document.getElementById('apiChart').getContext('2d');
+function updateAPIChart({ apis }) {
+    const names = Object.keys(apis);
 
-    if (apiChart) {
-        apiChart.destroy();
-    }
-
-    const apis = Object.keys(data.report.apis);
-    const calls = apis.map(api => data.report.apis[api].calls);
-    const avgTimes = apis.map(api => data.report.apis[api].avgTime);
-
-    apiChart = new Chart(ctx, {
+    apiChart = renderChart(apiChart, 'apiChart', {
         type: 'bar',
         data: {
-            labels: apis.map(api => api.toUpperCase()),
+            labels: names.map(name => name.toUpperCase()),
             datasets: [{
                 label: 'API Calls',
-                data: calls,
+                data: names.map(name => apis[name].calls),
                 backgroundColor: accentInk,
                 yAxisID: 'y'
             }, {
                 label: 'Avg Time (ms)',
-                data: avgTimes,
+                data: names.map(name => apis[name].avgTime),
                 backgroundColor: '#86868d',
                 yAxisID: 'y1'
             }]
@@ -111,103 +93,95 @@ function updateAPIChart(data) {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: {
-                    type: 'linear',
-                    display: true,
-                    position: 'left',
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    }
-                },
-                y1: {
-                    type: 'linear',
-                    display: true,
-                    position: 'right',
-                    grid: {
-                        drawOnChartArea: false
-                    }
-                }
+                y: { type: 'linear', display: true, position: 'left', beginAtZero: true, grid },
+                y1: { type: 'linear', display: true, position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
             }
         }
     });
 }
 
-function updateAPIStats(data) {
-    const container = document.getElementById('apiStats');
-    container.innerHTML = '';
+function updateAPIStats({ apis }) {
+    const rows = Object.entries(apis).map(([name, stats]) => {
+        const details = element('div', 'text-sm text-gray-400');
+        details.append(
+            element('span', '', `${stats.calls} calls`),
+            element('span', 'mx-2', '•'),
+            element('span', '', `${stats.avgTime}ms avg`),
+            element('span', 'mx-2', '•'),
+            element('span', stats.errorRate === 0 ? 'text-green-500' : 'text-red-500', `${stats.errorRate}% errors`)
+        );
+        return listRow('p-3 bg-gray-700 rounded-sm', element('span', 'font-medium', name.toUpperCase()), details);
+    });
 
-    for (const [api, stats] of Object.entries(data.report.apis)) {
-        container.innerHTML += `
-            <div class="flex justify-between items-center p-3 bg-gray-700 rounded-sm">
-                <span class="font-medium">${api.toUpperCase()}</span>
-                <div class="text-sm text-gray-400">
-                    <span>${stats.calls} calls</span>
-                    <span class="mx-2">•</span>
-                    <span>${stats.avgTime}ms avg</span>
-                    <span class="mx-2">•</span>
-                    <span class="${stats.errorRate === '0%' ? 'text-green-500' : 'text-red-500'}">${stats.errorRate} errors</span>
-                </div>
-            </div>
-        `;
-    }
+    document.getElementById('apiStats').replaceChildren(
+        ...(rows.length ? rows : [element('p', 'text-gray-400', 'No external API calls yet.')])
+    );
 }
 
-function updateErrorStats(data) {
-    const container = document.getElementById('errorStats');
-    container.innerHTML = '';
+function updateErrorStats({ errors, requests }) {
+    const sections = [
+        listRow('', element('span', '', 'Logged errors:'), element('span', 'font-bold text-red-500', errors.total)),
+        listRow('', element('span', '', 'Failed requests (5xx):'), element('span', 'font-bold text-red-500', requests.failed))
+    ];
 
-    container.innerHTML = `
-        <div class="mb-4">
-            <div class="flex justify-between items-center">
-                <span>Total Errors:</span>
-                <span class="font-bold text-red-500">${data.errors.totalErrors}</span>
-            </div>
-            <div class="flex justify-between items-center">
-                <span>Critical Errors:</span>
-                <span class="font-bold text-red-600">${data.report.errors.critical}</span>
-            </div>
-        </div>
-    `;
-
-    if (data.report.errors.topErrors.length > 0) {
-        container.innerHTML += '<h3 class="font-medium mb-2">Top Error Types:</h3>';
-        data.report.errors.topErrors.forEach(error => {
-            container.innerHTML += `
-                <div class="flex justify-between items-center p-2 bg-gray-700 rounded-sm">
-                    <span class="text-sm">${error.type}</span>
-                    <span class="text-sm font-medium">${error.count}</span>
-                </div>
-            `;
-        });
+    const types = Object.entries(errors.byType).sort((a, b) => b[1] - a[1]);
+    if (types.length) {
+        sections.push(element('h3', 'font-medium pt-2', 'Error Types'));
+        sections.push(...types.map(([type, count]) => listRow('p-2 bg-gray-700 rounded-sm',
+            element('span', 'text-sm', type), element('span', 'text-sm font-medium', count))));
     }
+
+    if (errors.recent.length) {
+        sections.push(element('h3', 'font-medium pt-2', 'Recent Errors'));
+        sections.push(...errors.recent.slice(-5).reverse().map(({ type, message, timestamp }) => {
+            const entry = element('div', 'p-2 bg-gray-700 rounded-sm text-sm');
+            entry.append(
+                element('span', 'text-gray-400', `${new Date(timestamp).toLocaleTimeString()} ${type}: `),
+                element('span', 'break-words', message)
+            );
+            return entry;
+        }));
+    }
+
+    document.getElementById('errorStats').replaceChildren(...sections);
 }
 
-function updateSystemInfo(data) {
-    document.getElementById('peakMemory').textContent = data.report.system.peakMemory;
-    document.getElementById('currentMemory').textContent = data.report.system.currentMemory;
-    document.getElementById('avgCpuLoad').textContent = data.report.system.avgCpuLoad.toFixed(2);
+function updateSystemInfo({ system, health }) {
+    setText('health', `${health.status} (${health.score})`);
+    setText('peakMemory', `${Math.round(system.peakRss / MB)} MB`);
+    setText('currentMemory', `${Math.round(system.rss / MB)} MB`);
+    setText('avgCpuLoad', `${system.averageCpu.toFixed(1)}%`);
 }
 
 async function refreshData() {
-    const data = await fetchMonitoringData();
-    if (data) {
+    try {
+        const response = await fetch('/api/monitoring/dashboard');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
         updateOverview(data);
         updateMemoryChart(data);
         updateAPIChart(data);
         updateAPIStats(data);
         updateErrorStats(data);
         updateSystemInfo(data);
+        showError(null);
+    } catch (error) {
+        console.error('Failed to load monitoring data:', error);
+        showError('Monitoring data could not be loaded. Showing the last known values.');
     }
 }
 
 async function resetMetrics() {
-    if (!confirm('Wirklich alle Metriken zurücksetzen?')) return;
+    if (!confirm('Reset all monitoring metrics?')) return;
 
     try {
-        await fetch('/api/monitoring/reset', { method: 'POST' });
+        const response = await fetch('/api/monitoring/reset', { method: 'POST' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         await refreshData();
     } catch (error) {
         console.error('Failed to reset metrics:', error);
+        showError('Metrics could not be reset.');
     }
 }
 

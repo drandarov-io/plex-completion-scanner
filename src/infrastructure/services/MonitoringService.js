@@ -5,60 +5,80 @@
  * Part of Infrastructure Layer - Clean Architecture
  */
 
+const v8 = require('v8');
+
+const SAMPLE_INTERVAL_MS = 15000;
+const MAX_SAMPLES = 240; // one hour of history
+
 class MonitoringService {
   constructor() {
-    this.metrics = new Map();
-    this.errors = [];
-    this.requests = [];
     this.startTime = Date.now();
     this.maxErrorLog = 100;
     this.maxRequestLog = 1000;
+    this.sampler = null;
+    this._clear();
+
+    // The first CPU sample is measured against the process start
+    this.cpuBaseline = {
+      usage: { user: 0, system: 0 },
+      at: process.hrtime.bigint() - BigInt(Math.round(process.uptime() * 1e9))
+    };
+  }
+
+  _clear() {
+    this.metrics = new Map();
+    this.errors = [];
+    this.requests = [];
+    this.totalRequests = 0;
+    this.failedRequests = 0;
+    this.history = [];
+    this.peakRss = 0;
   }
 
   /**
-   * Initialize the monitoring service
+   * Initialize the monitoring service and start sampling memory and CPU
    */
   init() {
     this.startTime = Date.now();
+    clearInterval(this.sampler);
+    this._sample();
+    this.sampler = setInterval(() => this._sample(), SAMPLE_INTERVAL_MS);
+    this.sampler.unref();
     console.log('[Monitoring] Service initialized');
   }
 
   /**
-   * Log performance metric
-   * @param {string} metric - Metric name (e.g., 'database_read', 'api_call')
-   * @param {string} phase - Phase (start, end, error)
-   * @param {Object} data - Additional data
+   * Start timing one run of a metric. Every run has its own clock, so
+   * concurrent runs of the same metric do not disturb each other.
+   * @param {string} metric - Metric name (e.g., 'database_read', 'analysis')
+   * @returns {{end: Function, fail: Function}} Call exactly one of them when the run finishes
    */
-  logPerformance(metric, phase, data = {}) {
+  startTimer(metric) {
     if (!this.metrics.has(metric)) {
-      this.metrics.set(metric, {
-        count: 0,
-        totalDuration: 0,
-        errors: 0,
-        lastRun: null,
-        phases: {}
-      });
+      this.metrics.set(metric, { count: 0, completed: 0, errors: 0, totalDuration: 0, lastDuration: 0, lastRun: null });
     }
+    const data = this.metrics.get(metric);
+    const startedAt = Date.now();
+    let finished = false;
 
-    const metricData = this.metrics.get(metric);
-    metricData.phases[phase] = Date.now();
+    data.count++;
+    data.lastRun = new Date().toISOString();
 
-    if (phase === 'start') {
-      metricData.count++;
-      metricData.lastRun = new Date().toISOString();
-    }
-
-    if (phase === 'end' && metricData.phases.start) {
-      const duration = Date.now() - metricData.phases.start;
-      metricData.totalDuration += duration;
-      metricData.lastDuration = duration;
-      metricData.avgDuration = Math.round(metricData.totalDuration / metricData.count);
-    }
-
-    if (phase === 'error') {
-      metricData.errors++;
-      this._logError(metric, data.error || 'Unknown error');
-    }
+    return {
+      end: () => {
+        if (finished) return;
+        finished = true;
+        data.completed++;
+        data.lastDuration = Date.now() - startedAt;
+        data.totalDuration += data.lastDuration;
+      },
+      fail: error => {
+        if (finished) return;
+        finished = true;
+        data.errors++;
+        this._logError(metric, error);
+      }
+    };
   }
 
   /**
@@ -69,8 +89,7 @@ class MonitoringService {
     this.errors.push({
       timestamp: new Date().toISOString(),
       context,
-      message: error.message || error,
-      stack: error.stack
+      message: String(error?.message ?? error ?? 'Unknown error')
     });
 
     // Keep error log bounded
@@ -87,6 +106,9 @@ class MonitoringService {
    * @param {number} duration - Request duration in ms
    */
   trackRequest(method, path, statusCode, duration) {
+    this.totalRequests++;
+    if (statusCode >= 500) this.failedRequests++;
+
     this.requests.push({
       timestamp: new Date().toISOString(),
       method,
@@ -102,6 +124,32 @@ class MonitoringService {
   }
 
   /**
+   * Record memory and CPU usage
+   * @private
+   */
+  _sample() {
+    const now = process.hrtime.bigint();
+    const usage = process.cpuUsage();
+    const elapsedUs = Number(now - this.cpuBaseline.at) / 1000;
+    const previous = this.history.at(-1);
+    let cpu = previous?.cpu ?? 0;
+
+    // Shorter intervals are too noisy to give a meaningful percentage
+    if (elapsedUs >= 1e6) {
+      const busyUs = usage.user - this.cpuBaseline.usage.user + usage.system - this.cpuBaseline.usage.system;
+      cpu = Math.round(busyUs / elapsedUs * 1000) / 10;
+      this.cpuBaseline = { usage, at: now };
+    }
+
+    const { rss, heapUsed } = process.memoryUsage();
+    this.peakRss = Math.max(this.peakRss, rss);
+    this.history.push({ timestamp: Date.now(), rss, heapUsed, cpu });
+    if (this.history.length > MAX_SAMPLES) {
+      this.history.shift();
+    }
+  }
+
+  /**
    * Generate performance report
    * @returns {Object} Performance report
    */
@@ -110,9 +158,10 @@ class MonitoringService {
     this.metrics.forEach((data, name) => {
       metricsReport[name] = {
         count: data.count,
+        completed: data.completed,
         errors: data.errors,
-        avgDuration: data.avgDuration || 0,
-        lastDuration: data.lastDuration || 0,
+        avgDuration: data.completed ? Math.round(data.totalDuration / data.completed) : 0,
+        lastDuration: data.lastDuration,
         lastRun: data.lastRun
       };
     });
@@ -122,7 +171,7 @@ class MonitoringService {
       uptimeSeconds: Math.floor((Date.now() - this.startTime) / 1000),
       metrics: metricsReport,
       errorCount: this.errors.length,
-      requestCount: this.requests.length
+      requestCount: this.totalRequests
     };
   }
 
@@ -132,6 +181,7 @@ class MonitoringService {
    */
   getDashboardData() {
     const memUsage = process.memoryUsage();
+    const cpuSamples = this.history.map(sample => sample.cpu);
 
     return {
       uptime: this._formatUptime(Date.now() - this.startTime),
@@ -143,7 +193,16 @@ class MonitoringService {
         rss: this._formatBytes(memUsage.rss),
         raw: memUsage
       },
+      system: {
+        rss: memUsage.rss,
+        peakRss: Math.max(this.peakRss, memUsage.rss),
+        averageCpu: cpuSamples.length
+          ? Math.round(cpuSamples.reduce((sum, cpu) => sum + cpu, 0) / cpuSamples.length * 10) / 10
+          : 0
+      },
+      history: this.history,
       metrics: this.generateReport().metrics,
+      requests: { total: this.totalRequests, failed: this.failedRequests },
       recentErrors: this.errors.slice(-10),
       recentRequests: this.requests.slice(-50),
       health: this._calculateHealth()
@@ -159,8 +218,8 @@ class MonitoringService {
       ? this.requests.filter(r => r.statusCode >= 500).length / this.requests.length
       : 0;
 
-    const memUsage = process.memoryUsage();
-    const memoryPressure = memUsage.heapUsed / memUsage.heapTotal;
+    // V8 grows the heap on demand, so usage is judged against the heap limit rather than the current heap size
+    const memoryPressure = process.memoryUsage().heapUsed / v8.getHeapStatistics().heap_size_limit;
 
     let score = 100;
     score -= errorRate * 50;
@@ -208,9 +267,8 @@ class MonitoringService {
    * Reset all metrics
    */
   async reset() {
-    this.metrics.clear();
-    this.errors = [];
-    this.requests = [];
+    this._clear();
+    this._sample();
     console.log('[Monitoring] Metrics reset');
   }
 
@@ -218,6 +276,8 @@ class MonitoringService {
    * Shutdown the service
    */
   async shutdown() {
+    clearInterval(this.sampler);
+    this.sampler = null;
     console.log('[Monitoring] Service shutdown');
   }
 }

@@ -53,7 +53,7 @@ docker run -d --name plex-completion-scanner --restart unless-stopped \
 
 Use `plex-completion-scanner-aarch64` on ARM hosts. To build it yourself, run `docker build -t plex-completion-scanner .` from the repository root. Docker builds for the host architecture; add `--platform linux/amd64` or `--platform linux/arm64` to target the other one.
 
-Configure the Plex HTTP API in the browser. This image omits SQLite. `/data` persists across restarts and the container runs as root unless you set a user. The container listens on all interfaces internally; publish only to loopback and use a trusted container network. `/api/health` reports process readiness without contacting Plex.
+Configure the Plex HTTP API in the browser. A first start shows **Connect your Plex server** until a URL and token are saved, then loads the library without a reload. This image omits SQLite. `/data` persists across restarts and the container runs as root unless you set a user. The container listens on all interfaces internally; publish only to loopback and use a trusted container network. `/api/health` reports process readiness without contacting Plex.
 
 ### Image tags
 

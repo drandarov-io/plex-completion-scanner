@@ -103,8 +103,24 @@ const monitor = {
     
     getStats: function() {
         return this.stats;
+    },
+
+    reset: function() {
+        this.stats = { apiCalls: {}, cacheHits: 0, cacheMisses: 0 };
     }
 };
+
+async function trackOpenAiCall(call) {
+    const start = Date.now();
+    try {
+        const response = await call();
+        monitor.trackAPICall('openai', Date.now() - start, true);
+        return response;
+    } catch (error) {
+        monitor.trackAPICall('openai', Date.now() - start, false);
+        throw error;
+    }
+}
 
 function getTmdbApiKey() {
     return config.get('apis.tmdb.apiKey').trim();
@@ -788,12 +804,12 @@ Return only valid JSON with actual numbers and boolean:
 {"totalSeasons": X, "totalEpisodes": Y, "status": "Ended/Continuing", "title": "Series Name"}`;
                 
                 const response = await rateLimiter.throttle('openai', async () => {
-                    return await openai.chat.completions.create({
+                    return await trackOpenAiCall(() => openai.chat.completions.create({
                         model: 'gpt-3.5-turbo',
                         messages: [{ role: 'user', content: prompt }],
                         temperature: 0,
                         max_tokens: 200
-                    });
+                    }));
                 });
                 
                 const content = response.choices[0].message.content;
@@ -912,12 +928,12 @@ Return only valid JSON with actual numbers and boolean:
             
             // Use rate limiter for OpenAI API calls
             const response = await rateLimiter.throttle('openai', async () => {
-                return await openai.chat.completions.create({
+                return await trackOpenAiCall(() => openai.chat.completions.create({
                     model: 'gpt-3.5-turbo',
                     messages: [{ role: 'user', content: prompt }],
                     temperature: 0,
                     max_tokens: 200
-                });
+                }));
             });
             
             const content = response.choices[0].message.content;

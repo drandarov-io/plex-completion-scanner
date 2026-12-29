@@ -24,10 +24,10 @@ class PlexApiService {
     const plexToken = plexConfig.token;
 
     if (!plexUrl) {
-      throw new Error('Plex URL not configured (plex.url)');
+      throw Object.assign(new Error('Plex URL not configured (plex.url)'), { code: 'PLEX_NOT_CONFIGURED' });
     }
     if (!plexToken) {
-      throw new Error('Plex token not configured (plex.token)');
+      throw Object.assign(new Error('Plex token not configured (plex.token)'), { code: 'PLEX_NOT_CONFIGURED' });
     }
 
     this._client = axios.create({

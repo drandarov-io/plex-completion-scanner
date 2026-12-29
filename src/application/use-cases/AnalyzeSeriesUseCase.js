@@ -45,9 +45,7 @@ class AnalyzeSeriesUseCase {
     }
 
     // Start monitoring
-    if (this.monitoring) {
-      this.monitoring.logPerformance('analysis', 'start');
-    }
+    const timer = this.monitoring?.startTimer('analysis');
 
     // Start WebSocket tracking
     let taskId = null;
@@ -100,9 +98,7 @@ class AnalyzeSeriesUseCase {
       this.completeProgress(taskId, true);
 
       // End monitoring
-      if (this.monitoring) {
-        this.monitoring.logPerformance('analysis', 'end');
-      }
+      timer?.end();
 
       return {
         success: true,
@@ -113,9 +109,7 @@ class AnalyzeSeriesUseCase {
       // Handle error
       this.completeProgress(taskId, false, error.message);
       
-      if (this.monitoring) {
-        this.monitoring.logPerformance('analysis', 'error');
-      }
+      timer?.fail(error);
 
       return this.handleError(error, series);
     }
@@ -452,7 +446,7 @@ class AnalyzeSeriesUseCase {
       return {
         cache: cacheStats,
         apiHealth: apiHealth,
-        monitoring: this.monitoring ? this.monitoring.getStats() : null
+        monitoring: this.monitoring ? this.monitoring.generateReport() : null
       };
     } catch (error) {
       console.error('Error getting analysis statistics:', error.message);
